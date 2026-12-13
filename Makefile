@@ -24,7 +24,7 @@ demo-mock:        ## the three simulated chores against the local mock world
 eval:             ## baseline vs improved scores
 	$(PY) pa eval --compare
 
-dashboard:        ## live command center on :8099
+dashboard:        ## read-only status page on :13130
 	python3 dashboard/server.py
 
 doctor:           ## check keys, CLIs and config
