@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.local
+*.key
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# tooling
+.traceroot/
+node_modules/
+
+# artifacts
+artifacts/
+evals/results/
+jobs/
+playwright-report/
+
+# os
+.DS_Store
