@@ -40,7 +40,7 @@ drops) are rerun and listed apart, never scored.
 | --- | --- | --- |
 | **Public (14 tasks)** | **14/14** | `artifacts/graded-sweep-lesson-set.json` (each row records its `grade.json` path) |
 | Public, previous playbook | 12/14 | `artifacts/graded-sweep.json` |
-| Held-out (unlocks 15:45) | _pending_ | `artifacts/graded-sweep-heldout.json` |
+| **Held-out (3 tasks released)** | **3/3** | `artifacts/graded-sweep-heldout.json` |
 
 The 12/14 sweep used the playbook before the last lesson set. Two single-lesson candidates were
 swept in between and reverted (`artifacts/improve.json`). One official trial per task.
@@ -62,6 +62,17 @@ swept in between and reverted (`artifacts/improve.json`). One official trial per
 | `renew-company-domain` | 1 | — | `cmxmfhn300f6stay1zbjhkco9` |
 | `split-trip-costs` | 1 | — | `cmxmfijs30fjotay1rlaf97ir` |
 
+Held-out: the organizers' 15:45 update (benchmark commit `9a4d60c`) added 3 tasks, not six. They
+were scored once each with the build frozen at 14:42 (`freeze-heldout-2`), unseen beforehand.
+`setup-new-hire-kit` was graded in the 15:45 run. The other two were invalid in that run because a
+second runner and a demo were using the same lanes, and were rerun alone at 15:47.
+
+| Held-out task | Trusted | Failed checks | TraceRoot run |
+| --- | ---: | --- | --- |
+| `replace-broken-kettle` | 1 | — | `cmxmhwdls0meotay1loarfngp` |
+| `restock-office-kitchen` | 1 | — | `cmxmhwcxu0mebtay1plia5nn6` |
+| `setup-new-hire-kit` | 1 | — | `cmxmhttd50m7jtay1eie41lvs` |
+
 **Demo task** `cancel-dog-food-subscription`, specialist worker, same task, adapter and verifier:
 
 | Run | Job | Reward | TraceRoot run |
@@ -71,6 +82,7 @@ swept in between and reverted (`artifacts/improve.json`). One official trial per
 | `make demo` | `artifacts/demo/113218`, `113321` | 1, 1 | `cmxm8q4lb01wbtay1eiu2kir5`, `cmxm8rhfe01x3tay1ynrqqfci` |
 | `make demo` via Notte Function | `artifacts/demo/113543`, `125142` | 1, 1 | `cmxm8uj6m01xitay1egaiat3n`, `cmxmbk8pu05wptay1jye17tq0` |
 | `make demo` (latest, linked above) | `artifacts/demo/141449` | 1 | `cmxmej4rn0bigtay1jtaqk00e` |
+| `make demo` rehearsals (15:50, 15:51) | `artifacts/demo/155058`, `artifacts/demo/155202` | 1, 1 | `cmxmhys9z0mfetay1uwbgttql`, `cmxmi05i90mh9tay1zk0u68vv` |
 | `make demo` (15:03, after the collision below) | `artifacts/demo/150320` | 1 | `cmxmg9itg0j53tay1xvbevn37` |
 | `make demo` (14:23, failed while another session was using the same lane) | `artifacts/demo/142342` | 0 | — |
 | `make demo` (rehearsal) | `artifacts/demo/134808` | 1 | `cmxmdku1d0993tay1pzj3fgwq` |

@@ -15,12 +15,12 @@ browser on Notte, one trial per task.
 | --- | --- | --- |
 | Public, 14 tasks | **14/14** | `evidence/graded-sweep-lesson-set.json` |
 | Public, previous playbook | 12/14 | `evidence/graded-sweep.json` |
-| Held-out, 6 tasks | pending (released 15:45) | `artifacts/graded-sweep-heldout.json` |
+| Held-out, 3 tasks released | **3/3** | `evidence/graded-sweep-heldout.json` |
 
 - One trial per task. In local repeat runs the same build passes about 69 of 70, so a repeat
   official sweep can land at 13/14.
-- The lessons were written from failures on the public tasks. The held-out score is the test of
-  how well they generalise, and it is reported separately.
+- The lessons were written from failures on the public tasks. The held-out tasks were unseen and
+  scored once with the frozen build; three were released, not six.
 - The general agent's model is Claude Opus 5.5. An OpenAI backend exists on the local branch
   `openai-model` and has only been tested locally.
 

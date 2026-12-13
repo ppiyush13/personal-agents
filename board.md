@@ -117,3 +117,12 @@ Docker evals, stopped at 11:18 on request and incomplete: playbook-off canary 1 
 - **Other models, local only**: stock Codex CLI with `gpt-6.2-astra` scored 12/14 without starter skills and 10/14 with them (branch `codex-local`); in 8 of the 14 no-skills runs it used `curl` and never opened the browser. An OpenAI backend for our own agent is being tested on branch `openai-model`.
 - **Tunnels**: Cloudflare quick tunnels are rate-limited. Lane 0 uses localhost.run and lanes 1 to 3 use Pinggy, which expires hourly.
 - Held-out tasks: not run. They unlock at 3:45 p.m.
+
+## Update at 3:55 p.m. PT — held-out 3/3, demo rehearsed twice
+
+- **Held-out: 3/3 trusted** (`artifacts/graded-sweep-heldout.json`). The organizers' 15:45 update (benchmark commit `9a4d60c`) added three tasks, not six: `replace-broken-kettle`, `restock-office-kitchen`, `setup-new-hire-kit`. Scored once each with the build frozen at 14:42 (`freeze-heldout-2`), general agent, smol Cloud, Notte, official verifier.
+- `setup-new-hire-kit` was graded in the 15:45 run. The other two were invalid in that run: a second held-out runner and a demo were on the same lanes and Notte's five-session limit was hit. They were rerun alone at 15:47 and both passed.
+- **Public stays 14/14** (`artifacts/graded-sweep-lesson-set.json`). Public and held-out are reported separately.
+- **Cold start**: `scripts/bayline_trial.sh` now polls the public URL's `/__health` for up to 30 s before the agent starts.
+- **`make demo` rehearsed twice with nothing else running**: both passed, 66 s and 64 s, `BL-08X2EO`, 0 cents (`artifacts/demo/155058`, `artifacts/demo/155202`; TraceRoot `cmxmhys9z0mfetay1uwbgttql`, `cmxmi05i90mh9tay1zk0u68vv`).
+- One runner at a time from here: demo, sweep or held-out, never two.

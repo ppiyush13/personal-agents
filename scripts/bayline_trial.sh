@@ -15,6 +15,11 @@ set -a; source "$repo/.env"; set +a
 base_url="$(bash "$repo/scripts/bayline_world.sh" "$task" | tail -1)" || base_url=""
 [[ "$base_url" == https://* ]] || { echo "no public world URL for $task; not starting a trial" >&2; exit 1; }
 export BAYLINE_BASE_URL="$base_url"
+# Cold start: wait until the public URL answers /__health before the agent's first page load.
+for _ in $(seq 1 30); do
+  curl -fsS -m 5 -H 'X-Pinggy-No-Screen: 1' "$BAYLINE_BASE_URL/__health" >/dev/null 2>&1 && break
+  perl -e 'select(undef,undef,undef,1)'
+done
 # flow "strategy" lets BAYLINE_STRATEGY (JSON) decide, as the improvement loop does.
 if [[ "$flow" == strategy ]]; then unset BAYLINE_CANCEL_FLOW; else export BAYLINE_CANCEL_FLOW="$flow"; fi
 export BAYLINE_PROJECT_ROOT="$repo" BAYLINE_WORKER_ROOT="$repo"

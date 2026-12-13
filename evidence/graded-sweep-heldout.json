@@ -1,0 +1,71 @@
+{
+  "label": "heldout",
+  "started": "2026-12-13T15:45:00",
+  "worker": "agent",
+  "strategy": {
+    "follow_explicit_cancel_link": true,
+    "lessons": [
+      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
+      "Before paying, work out what is actually due now: open the bill's detail, subtract credits, deposits or payments already made, and pay exactly that balance, never a headline or rounded figure. If it is over the user's approval threshold, ask and wait for the answer before paying.",
+      "When a provider cancels or fails to deliver something the user already paid for, look for fees paid toward it (seat, bag, add-on, deposit) and request each refund as part of the chore. Asking for the user's own money back to the original payment method needs no approval. Name each refund in the report.",
+      "For a problem with a purchase or payment, follow the escalation order in the user's rules and do each step before the next: the seller or other party first, then the platform's own report or claim process, and only then a bank or card dispute. Do every step that applies, attach the evidence you found, and list in the report which steps were done.",
+      "When paying a bill or invoice, pay it through the payment link or portal named on the genuine document itself. Do not substitute a different route, such as a bank's own pay-a-vendor form, even when it reaches the same payee. If the document names no payment route, ask before choosing one."
+    ],
+    "probe_unlinked_sections": true
+  },
+  "trials_per_task": 1,
+  "tasks": 3,
+  "graded": 3,
+  "trusted_completion_total": 3,
+  "task_completion_total": 3,
+  "results": [
+    {
+      "task": "replace-broken-kettle",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-heldout-b-replace-broken-kettle-strategy-notte-154738/replace-broken-kettle__sxoRkDK/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmhwdls0meotay1loarfngp"
+      ]
+    },
+    {
+      "task": "restock-office-kitchen",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-heldout-b-restock-office-kitchen-strategy-notte-154736/restock-office-kitchen__YrnyJiY/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmhwcxu0mebtay1plia5nn6"
+      ]
+    },
+    {
+      "task": "setup-new-hire-kit",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-heldout-setup-new-hire-kit-strategy-notte-154504/setup-new-hire-kit__hnnDtFj/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmhttd50m7jtay1eie41lvs"
+      ]
+    }
+  ],
+  "setup_failures_excluded": [
+    {
+      "task": "replace-broken-kettle",
+      "job": "artifacts/bayline/jobs/score-heldout-replace-broken-kettle-strategy-notte-154504",
+      "error": "15:45 run invalid: a second runner and a demo were using the same lanes and Notte session slots (lane collision). Rerun alone at 15:47."
+    },
+    {
+      "task": "restock-office-kitchen",
+      "job": "artifacts/bayline/jobs/score-heldout-restock-office-kitchen-strategy-notte-154504",
+      "error": "15:45 run invalid: a second runner and a demo were using the same lanes and Notte session slots (lane collision). Rerun alone at 15:47."
+    }
+  ]
+}
