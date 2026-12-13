@@ -1,0 +1,6 @@
+{
+  "name": "cancel-subscription",
+  "function_id": "f2af8e20-0c43-44e8-9942-49f90a27db2a",
+  "latest_version": "v20261213_193132",
+  "source": "notte_functions/cancel_subscription.py"
+}

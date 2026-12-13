@@ -1,236 +1,434 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Command center · Personal Agents</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kai's agent · improvement and live run</title>
+<meta name="description" content="Trusted completion by playbook arm, the latest official grade, live cancellation evidence and the change proposals on disk.">
+<script>
+try { const t = localStorage.getItem("kai-dashboard-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <style>
-  :root{
-    --bg:#0b0e14; --panel:#121722; --line:#1f2637; --ink:#e8edf7; --dim:#8b95a8;
-    --ok:#58e2a8; --warn:#ffc46b; --bad:#ff7a85; --idle:#5b6478; --accent:#7aa2ff;
-  }
-  *{box-sizing:border-box}
-  body{margin:0;background:var(--bg);color:var(--ink);
-    font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif}
-  header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line);
-    background:#0e121b;position:sticky;top:0;z-index:5}
-  .brand{font-weight:700;letter-spacing:-.02em}
-  .brand span{color:var(--accent)}
-  .spacer{flex:1}
-  .pill{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
-  .pill.live{color:var(--ok);border-color:#1d4d3d;background:#0d201b}
-  main{max-width:1280px;margin:0 auto;padding:20px 22px 60px}
-  .grid{display:grid;gap:14px}
-  .top{grid-template-columns:1.1fr 1fr 1fr}
-  .mid{grid-template-columns:1fr 1fr}
-  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-  .card h2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
-    margin:0 0 12px;font-weight:650}
-  .clock{font-size:44px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-  .clock small{font-size:14px;color:var(--dim);font-weight:500;letter-spacing:0}
-  .sub{color:var(--dim);font-size:12px;margin-top:4px}
-  .bar{height:6px;border-radius:99px;background:#1a2030;margin-top:12px;overflow:hidden}
-  .bar > i{display:block;height:100%;background:linear-gradient(90deg,#7aa2ff,#58e2a8)}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
-    border-bottom:1px solid #1a2030}
-  .row:last-child{border-bottom:0}
-  .dot{width:8px;height:8px;border-radius:50%;background:var(--idle);flex:none}
-  .dot.ok{background:var(--ok);box-shadow:0 0 10px #58e2a855}
-  .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
-  .name{display:flex;align-items:center;gap:9px;min-width:0}
-  .name b{font-weight:600}
-  .meta{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-  table{width:100%;border-collapse:collapse;font-size:13px}
-  th{text-align:left;color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.06em;
-    text-transform:uppercase;padding:0 8px 8px 0}
-  td{padding:8px 8px 8px 0;border-top:1px solid #1a2030;vertical-align:top}
-  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
-  .tag{font-size:11px;padding:2px 7px;border-radius:6px;background:#1a2030;color:var(--dim)}
-  .tag.ok{background:#0d201b;color:var(--ok)} .tag.bad{background:#200d10;color:var(--bad)}
-  .tag.warn{background:#201b0d;color:var(--warn)}
-  .empty{color:var(--idle);font-size:13px;padding:8px 0}
-  .board .row{padding:9px 0}
-  .board .st{font-size:12px;color:var(--dim);max-width:52%}
-  a{color:var(--accent);text-decoration:none}
-  button{background:#1a2030;color:var(--ink);border:1px solid var(--line);border-radius:9px;
-    padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
-  button:hover{border-color:#33405c}
-  .footer{color:var(--idle);font-size:12px;margin-top:18px;text-align:center}
-  @media(max-width:900px){.top,.mid{grid-template-columns:1fr}}
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#f4f6f5,#0b1115);
+  --surface:light-dark(#ffffff,#111a1f);
+  --surface-2:light-dark(#edf2f2,#162329);
+  --line:light-dark(#d7e0e2,#22323a);
+  --line-strong:light-dark(#b9c7cc,#344852);
+  --ink:light-dark(#162126,#e9eff2);
+  --mute:light-dark(#596a72,#95a8b2);
+  --accent:light-dark(#c8100a,#f0524b);
+  --link:light-dark(#155e75,#83c7df);
+  --ok:light-dark(#14643a,#4cc483);
+  --ok-bg:light-dark(#dff2e7,#113225);
+  --amb:light-dark(#8a5800,#f0b54a);
+  --amb-bg:light-dark(#fbeccb,#33270f);
+  --bad:light-dark(#a30f09,#ff6b62);
+  --bad-bg:light-dark(#f8dbd8,#3a1715);
+  --local:light-dark(#2e5f73,#9fc2d2);
+  --local-bg:light-dark(#e2eef3,#14252d);
+  --shadow:0 1px 2px light-dark(rgba(20,40,50,.06),rgba(0,0,0,.35)),0 10px 28px light-dark(rgba(20,40,50,.05),rgba(0,0,0,.18));
+  --r-card:16px;--r-btn:10px;--r-pill:999px;--r-cell:8px;
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;overflow-x:clip}
+a{color:var(--link);text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.wrap{max-width:1160px;margin:0 auto;padding:0 var(--s4)}
+.topbar{border-bottom:1px solid var(--line);background:var(--bg)}
+.topbar-in{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:750;font-size:15px;letter-spacing:-.02em;flex:none}
+h1{font-size:22px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0}
+.tagline{font-size:12px;color:var(--mute);white-space:nowrap}
+.head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.fresh{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 9px;font-variant-numeric:tabular-nums;background:var(--surface);white-space:nowrap}
+.fresh::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.fresh.stale{color:var(--bad);border-color:var(--bad)}
+.fresh.stale::before{background:var(--bad)}
+.theme{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-pill);padding:2px;background:var(--surface)}
+.theme button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:var(--r-pill);cursor:pointer;min-height:28px}
+.theme button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+main{padding:14px 0 36px}
+.grader{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
+.grader-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-cell{padding:9px 14px}
+.g-cell+.g-cell{border-left:1px solid var(--line)}
+.lbl{display:block;font-size:10px;line-height:1.2;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.g-val{display:block;margin-top:3px;font-size:20px;line-height:1.15;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.g-val.warn{color:var(--amb)}
+.g-run{border-top:1px solid var(--line);padding:5px 14px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.panel{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
+.matrix{padding:9px 12px 7px}
+.live-panel,.proposals{padding:12px 14px}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+h2{font-size:16px;line-height:1.2;font-weight:650;letter-spacing:-.02em;margin:0}
+.note{font-size:11.5px;color:var(--mute)}
+.table-wrap{overflow-x:auto}
+table.grid{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-variant-numeric:tabular-nums}
+.grid th,.grid td{padding:0}
+.grid thead th{font-size:10px;font-weight:650;letter-spacing:.04em;color:var(--mute);text-align:center;padding:0 2px 3px;vertical-align:bottom;white-space:nowrap}
+.grid thead th:first-child{text-align:left;padding-left:2px}
+.grid thead th .sm{display:none}
+.grid tbody th{font:500 11.5px/1.25 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);text-align:left;padding:4px 5px 4px 1px;vertical-align:middle;overflow-wrap:anywhere}
+.grid tbody td{height:24px;text-align:center;vertical-align:middle;border-radius:var(--r-cell)}
+.grid th:first-child,.grid td:first-child{width:32%}
+.grid th:not(:first-child),.grid td:not(:first-child){width:13.6%}
+.cell .num{display:block;font-size:11.5px;font-weight:650;line-height:1.1}
+.cell .src{display:block;margin-top:1px;font-size:8px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.8;line-height:1}
+.cell.ok{background:var(--ok-bg);color:var(--ok)}
+.cell.amb{background:var(--amb-bg);color:var(--amb)}
+.cell.bad{background:var(--bad-bg);color:var(--bad)}
+.cell.local{background:var(--local-bg);color:var(--local)}
+.cell.missing{background:var(--surface-2);color:var(--mute)}
+.cell.stale .src{opacity:.6}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:10.5px;color:var(--mute)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.sw{width:9px;height:9px;border-radius:3px;display:inline-block;border:1px solid var(--line-strong)}
+.sw.ok{background:var(--ok-bg);border-color:var(--ok)}
+.sw.amb{background:var(--amb-bg);border-color:var(--amb)}
+.sw.bad{background:var(--bad-bg);border-color:var(--bad)}
+.sw.local{background:var(--local-bg);border-color:var(--local)}
+.sw.missing{background:var(--surface-2)}
+.sw.stale{background:var(--surface-2);border-style:dashed;opacity:.55}
+.live-task{font:500 11.5px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);letter-spacing:0;margin-left:5px;overflow-wrap:anywhere}
+.live-grid{display:grid;grid-template-columns:minmax(200px,.6fr) minmax(0,1.4fr);gap:16px;align-items:start}
+.live-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
+.live-meta .wide{grid-column:1/-1}
+.live-meta a{display:inline-block;padding:6px 0}
+.val{display:block;margin-top:2px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.val.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
+.state{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-pill);padding:3px 8px;font-size:11px;font-weight:650;background:var(--surface-2);color:var(--mute);border:1px solid var(--line)}
+.state.done{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
+.state.error,.state.failed{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
+.state.other{background:var(--amb-bg);color:var(--amb);border-color:var(--amb)}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+.shot{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2);color:var(--ink)}
+.shot:hover{border-color:var(--line-strong);text-decoration:none}
+.shot img{display:block;width:100%;height:auto;max-height:100px;object-fit:contain;background:var(--surface-2);padding:4px}
+.shot .cap{display:block;padding:6px 8px;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shot-video{display:block;width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);background:#000}
+.empty{font-size:12.5px;color:var(--mute);padding:12px 0}
+.props{list-style:none;margin:0;padding:0}
+.prop{padding:9px 0;border-top:1px solid var(--line)}
+.prop:first-child{border-top:0;padding-top:0}
+.prop-line{display:flex;align-items:baseline;gap:7px 11px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;border-radius:var(--r-pill);padding:2px 7px;font-size:10px;font-weight:700;letter-spacing:.02em}
+.pill.accepted{background:var(--ok-bg);color:var(--ok)}
+.pill.rejected{background:var(--bad-bg);color:var(--bad)}
+.prop code{font:500 12px/1.3 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
+.delta{margin-left:auto;font-size:11.5px;font-weight:650;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.delta.pos{color:var(--ok)}
+.delta.neg{color:var(--bad)}
+.prop-tasks{margin-top:3px;font-size:11.5px;color:var(--mute);overflow-wrap:anywhere}
+@media(max-width:720px){
+  .topbar-in{min-height:56px}
+  .tagline{display:none}
+  .g-cell{padding:9px 10px}
+  .g-val{font-size:19px}
+  .g-run{padding:6px 11px;font-size:11px}
+  .matrix{padding:10px 10px 8px}
+  .grid thead th{font-size:9px;white-space:normal}
+  .grid thead th .lg{display:none}
+  .grid thead th .sm{display:inline}
+  .grid tbody th{font-size:10.5px;padding:4px 3px 4px 1px}
+  .cell .num{font-size:11px}
+  .cell .src{font-size:7.5px}
+  .live-panel,.proposals{padding:10px 11px}
+  .live-task{font:500 11.5px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);letter-spacing:0;margin-left:5px;overflow-wrap:anywhere}
+.live-grid{grid-template-columns:1fr}
+  .theme button{min-height:40px}
+}
+@media(max-width:420px){
+  .wrap{padding:0 16px}
+  .head-tools{gap:6px}
+  .g-cell{padding:9px 8px}
+  .g-val{font-size:18px}
+  .grid th:first-child,.grid td:first-child{width:36%}
+  .grid th:not(:first-child),.grid td:not(:first-child){width:12.8%}
+  .grid tbody th{font-size:10px}
+  .shot .cap{font-size:9.5px;padding:5px 6px}
+  .shot img{max-height:86px}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">Command <span>center</span></div>
-  <span class="pill" id="date">—</span>
-  <span class="pill live" id="pulse">live</span>
-  <span class="spacer"></span>
-  <span class="pill" id="stamp">—</span>
-  <button onclick="refresh()">refresh</button>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <span class="mark" aria-hidden="true">K</span>
+      <h1>Kai's agent</h1>
+      <span class="tagline">Improvement &amp; live run</span>
+    </div>
+    <div class="head-tools">
+      <span class="fresh" id="fresh" title="Age of the indexed data">—</span>
+      <div class="theme" role="group" aria-label="Theme">
+        <button type="button" data-theme="light" aria-pressed="false">Light</button>
+        <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
 </header>
 
-<main>
-  <div class="grid top">
-    <section class="card">
-      <h2>Time to code freeze</h2>
-      <div class="clock" id="countdown">—</div>
-      <div class="sub" id="freezeLine">—</div>
-      <div class="bar"><i id="timebar" style="width:0%"></i></div>
-    </section>
-    <section class="card"><h2>Keys</h2><div id="keys"></div></section>
-    <section class="card"><h2>Services</h2><div id="services"></div></section>
-  </div>
-
-  <section class="card" style="margin-top:14px" id="blockersCard">
-    <h2>Blockers</h2>
-    <div id="blockers"></div>
+<main class="wrap">
+  <section class="grader" aria-label="Official grader status">
+    <div class="grader-grid">
+      <div class="g-cell">
+        <span class="lbl">Public sweep</span>
+        <strong class="g-val" id="gradeAt">—</strong>
+      </div>
+      <div class="g-cell">
+        <span class="lbl">Trusted</span>
+        <strong class="g-val" id="gradeTrusted">—</strong>
+      </div>
+      <div class="g-cell">
+        <span class="lbl">Setup failures</span>
+        <strong class="g-val" id="gradeFails">—</strong>
+      </div>
+    </div>
+    <div class="g-run" id="runCounts">—</div>
   </section>
 
-  <div class="grid mid" style="margin-top:14px">
-    <section class="card">
-      <h2>Harbor runs</h2>
-      <div id="jobs"></div>
-    </section>
-    <section class="card">
-      <h2>Evidence on disk</h2>
-      <div id="evidence"></div>
-    </section>
-  </div>
+  <section class="panel matrix" aria-labelledby="matrix-title">
+    <div class="section-head">
+      <h2 id="matrix-title">Task × playbook arm</h2>
+      <span class="note">pass / attempts · official grades, local self-reports tagged</span>
+    </div>
+    <div class="table-wrap">
+      <table class="grid" id="grid" aria-label="Task by playbook arm"></table>
+    </div>
+    <div class="legend" aria-label="Cell colours">
+      <span><i class="sw bad"></i>under 40% trusted</span>
+      <span><i class="sw amb"></i>40–79% trusted</span>
+      <span><i class="sw ok"></i>80%+ trusted</span>
+      <span><i class="sw local"></i>local self-report</span>
+      <span><i class="sw missing"></i>no run</span>
+      <span><i class="sw stale"></i>faded tick = older than 30 min</span>
+    </div>
+  </section>
 
-  <div class="grid mid" style="margin-top:14px">
-    <section class="card board">
-      <h2>Board <span style="text-transform:none;letter-spacing:0;color:#5b6478">— agent's claims, not evidence</span></h2>
-      <div id="board"></div>
-    </section>
-    <section class="card">
-      <h2>Repo &amp; tooling</h2>
-      <div id="repo"></div>
-    </section>
-  </div>
+  <section class="panel live-panel" aria-labelledby="live-title">
+    <div class="section-head">
+      <h2 id="live-title">Live <span class="live-task" id="liveTask">—</span></h2>
+      <span class="state" id="liveState">—</span>
+    </div>
+    <div class="live-grid">
+      <div class="live-meta">
+        <div>
+          <span class="lbl">Confirmation</span>
+          <span class="val mono" id="liveConf">—</span>
+        </div>
+        <div>
+          <span class="lbl">Spend</span>
+          <span class="val" id="liveSpend">—</span>
+        </div>
+        <div>
+          <span class="lbl">Run</span>
+          <span class="val mono" id="liveRun">—</span>
+        </div>
+        <div class="wide">
+          <span class="lbl">Viewer</span>
+          <span class="val" id="liveViewer">—</span>
+        </div>
+      </div>
+      <div class="shots" id="shots" aria-label="Latest screenshots"></div>
+    </div>
+  </section>
 
-  <div class="footer">Reads this machine only · unknown is grey, never green · refreshes every 15s</div>
+  <section class="panel proposals" aria-labelledby="props-title">
+    <div class="section-head">
+      <h2 id="props-title">Proposals</h2>
+      <span class="note" id="propCount">—</span>
+    </div>
+    <ol class="props" id="props"></ol>
+  </section>
 </main>
 
 <script>
+{
 const $ = (id) => document.getElementById(id);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = (cents) => cents == null ? "—" : "$" + (cents / 100).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const timeHM = (value) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hour12: false});
+};
 
-function dot(ok, warn) { return `<span class="dot ${ok ? "ok" : warn ? "warn" : "bad"}"></span>`; }
-
-function renderKeys(k) {
-  $("keys").innerHTML = k.items.map(i => `
-    <div class="row"><div class="name">${dot(i.ok)}<b>${esc(i.name)}</b></div>
-    <span class="meta">${esc(i.detail)}</span></div>`).join("");
+const THEME_KEY = "kai-dashboard-theme";
+const systemTheme = () => (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+const storedTheme = () => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } };
+function applyTheme(theme, persist) {
+  document.documentElement.dataset.theme = theme;
+  if (persist) { try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
+  document.querySelectorAll(".theme button").forEach((button) => {
+    button.setAttribute("aria-pressed", String(button.dataset.theme === theme));
+  });
+}
+applyTheme(storedTheme() || systemTheme(), false);
+document.querySelectorAll(".theme button").forEach((button) => {
+  button.addEventListener("click", () => applyTheme(button.dataset.theme, true));
+});
+if (window.matchMedia) {
+  const query = matchMedia("(prefers-color-scheme: dark)");
+  const follow = (event) => { if (!storedTheme()) applyTheme(event.matches ? "dark" : "light", false); };
+  if (query.addEventListener) query.addEventListener("change", follow);
+  else if (query.addListener) query.addListener(follow);
 }
 
-function renderServices(list) {
-  $("services").innerHTML = list.map(s => `
-    <div class="row">
-      <div class="name">${dot(s.ok, s.code === "429")}<b>${esc(s.name)}</b></div>
-      <span class="meta">${esc(s.code)} · ${s.ms}ms${s.hint ? " · " + esc(s.hint) : ""}</span>
-    </div>`).join("");
+let lastGenerated = null;
+let lastOk = null;
+let fetchFailed = false;
+
+function renderGrader(grader) {
+  $("gradeAt").textContent = timeHM(grader.last_grade_at);
+  $("gradeTrusted").textContent =
+    grader.trusted != null && grader.graded != null ? `${grader.trusted}/${grader.graded}` : "—";
+  const failures = grader.setup_failures;
+  $("gradeFails").textContent = failures != null ? String(failures) : "—";
+  $("gradeFails").classList.toggle("warn", failures != null && failures > 0);
+  const runs = grader.official_runs != null ? grader.official_runs : "—";
+  const local = grader.local_runs != null ? grader.local_runs : "—";
+  const pending = grader.pending != null ? grader.pending : "—";
+  $("runCounts").textContent = `${runs} official runs · ${local} local self-reports · ${pending} pending`;
 }
 
-function renderJobs(jobs) {
-  if (!jobs.length) {
-    $("jobs").innerHTML = `<div class="empty">No <span class="mono">grade.json</span> on disk yet.
-      Harbor has not produced a graded run.</div>`;
+function cellMarkup(task, arm) {
+  const cell = task.cells ? task.cells[arm] : null;
+  if (!cell || !cell.total) {
+    return `<td class="cell missing" title="${esc(task.id + " · " + arm + ": no run")}"><span class="num">—</span></td>`;
+  }
+  const ratio = cell.pass / cell.total;
+  const kind = cell.source === "local" ? "local" : ratio < 0.4 ? "bad" : ratio < 0.8 ? "amb" : "ok";
+  const stale = cell.stale ? " stale" : "";
+  const source = cell.source === "local" ? "local" : "official";
+  const title = `${task.id} · ${arm === "public-sweep" ? "public sweep" : arm}: ${cell.pass}/${cell.total} ${source}${cell.stale ? " · older than 30 minutes" : ""}`;
+  return `<td class="cell ${kind}${stale}" title="${esc(title)}"><span class="num">${cell.pass}/${cell.total}</span><span class="src">${source}</span></td>`;
+}
+
+function renderMatrix(tasks) {
+  const arms = ["baseline", "playbook-on", "playbook-off", "candidate", "public-sweep"];
+  const short = {"baseline": "base", "playbook-on": "pb-on", "playbook-off": "pb-off", "candidate": "cand", "public-sweep": "sweep"};
+  const display = {"public-sweep": "public sweep"};
+  const head = `<thead><tr><th scope="col">Task</th>${arms.map((arm) => `<th scope="col" aria-label="${esc(display[arm] || arm)}"><span class="lg">${esc(display[arm] || arm)}</span><span class="sm">${esc(short[arm] || arm)}</span></th>`).join("")}</tr></thead>`;
+  if (!tasks.length) {
+    $("grid").innerHTML = head + `<tbody><tr><td class="empty" colspan="6">No tasks on disk yet.</td></tr></tbody>`;
     return;
   }
-  $("jobs").innerHTML = `<table><thead><tr><th>Reward</th><th>Task</th><th>Flags</th><th>When</th></tr></thead><tbody>` +
-    jobs.map(j => `<tr>
-      <td><span class="tag ${j.reward >= 1 ? "ok" : "bad"}">${j.reward ?? "—"}</span></td>
-      <td class="mono">${esc(j.dir.split("/").slice(-2).join("/"))}</td>
-      <td><span class="tag ${j.trusted ? "ok" : "warn"}">trusted ${j.trusted ?? "?"}</span></td>
-      <td class="meta">${new Date(j.mtime * 1000).toLocaleTimeString()}</td>
-    </tr>`).join("") + `</tbody></table>`;
+  const body = tasks.map((task) =>
+    `<tr><th scope="row">${esc(task.id)}</th>${arms.map((arm) => cellMarkup(task, arm)).join("")}</tr>`
+  ).join("");
+  $("grid").innerHTML = head + `<tbody>${body}</tbody>`;
 }
 
-function renderEvidence(e) {
-  const c = e.counts;
-  const rows = [
-    ["Screenshots", c.screenshots], ["Grade files", c.grades], ["Logs", c.logs],
-  ].map(([n, v]) => `<div class="row"><div class="name">${dot(v > 0)}<b>${n}</b></div>
-      <span class="meta">${v}</span></div>`).join("");
-  const files = e.screenshots.length
-    ? `<div class="sub" style="margin-top:10px">Latest:</div>` + e.screenshots.slice(-3).map(s =>
-        `<div class="mono" style="color:var(--dim);margin-top:4px">${esc(s.path)} · ${s.kb} KB</div>`).join("")
-    : `<div class="empty">No screenshot yet. The stage needs a receipt or confirmation.</div>`;
-  $("evidence").innerHTML = rows + files;
+function renderLive(live) {
+  const state = live.state || null;
+  $("liveState").textContent = state || "—";
+  $("liveState").className = "state " + (!state ? "" : state === "done" ? "done" : (state === "failed" || state === "error") ? "error" : "other");
+  $("liveTask").textContent = live.task || "—";
+  $("liveConf").textContent = live.confirmation || "—";
+  $("liveSpend").textContent = money(live.spend_cents);
+  $("liveRun").textContent = live.run_id || "—";
+
+  if (live.notte_viewer) {
+    $("liveViewer").innerHTML = `<a href="${esc(live.notte_viewer)}" target="_blank" rel="noreferrer">Open Notte viewer ↗</a>`;
+  } else {
+    $("liveViewer").textContent = "—";
+  }
+
+  if (live.video) {
+    $("shots").innerHTML = `<video class="shot-video" controls preload="metadata" src="${esc(live.video)}"></video>`;
+    return;
+  }
+  const screenshots = live.screenshots || [];
+  if (!screenshots.length) {
+    $("shots").innerHTML = `<div class="empty">No screenshots captured yet.</div>`;
+    return;
+  }
+  $("shots").innerHTML = screenshots.map((shot) => {
+    const run = shot.run && shot.run !== live.run_id ? ` · ${shot.run}` : "";
+    return `<a class="shot" href="${esc(shot.url)}" target="_blank" rel="noreferrer" title="Open ${esc(shot.name)} full size">`
+      + `<img src="${esc(shot.url)}" alt="${esc(shot.name)}" loading="lazy">`
+      + `<span class="cap">${esc(shot.name)}${esc(run)}</span></a>`;
+  }).join("");
 }
 
-function renderRepo(r, tools) {
-  const t = Object.entries(tools).map(([n, v]) =>
-    `<div class="row"><div class="name">${dot(v.code === 0, /stopped/.test(v.out))}<b>${esc(n)}</b></div>
-     <span class="meta">${esc((v.out || "").slice(0, 44))}</span></div>`).join("");
-  $("repo").innerHTML = `
-    <div class="row"><div class="name"><b>Uncommitted</b></div><span class="meta">${r.dirty} files</span></div>
-    <div class="row"><div class="name"><b>Last commit</b></div>
-      <span class="meta mono">${esc(r.last.slice(0, 42))}</span></div>
-    <div style="height:10px"></div>${t}`;
+function renderProposals(proposals) {
+  const accepted = proposals.filter((p) => p.ok).length;
+  const rejected = proposals.length - accepted;
+  $("propCount").textContent = proposals.length
+    ? `${proposals.length} proposals · ${accepted} accepted · ${rejected} rejected`
+    : "No proposals recorded yet";
+  if (!proposals.length) {
+    $("props").innerHTML = `<li class="empty">No proposals recorded yet.</li>`;
+    return;
+  }
+  $("props").innerHTML = proposals.map((proposal) => {
+    const delta = proposal.delta == null ? "—" : `${proposal.delta > 0 ? "+" : ""}${proposal.delta} trusted`;
+    const deltaClass = proposal.delta == null || proposal.delta === 0 ? "" : proposal.delta > 0 ? "pos" : "neg";
+    const tasks = (proposal.tasks || []).join(" · ");
+    const commit = proposal.commit ? ` · commit ${proposal.commit}` : "";
+    return `<li class="prop">`
+      + `<div class="prop-line"><span class="pill ${proposal.ok ? "accepted" : "rejected"}">${proposal.ok ? "Accepted" : "Rejected"}</span>`
+      + `<code>${esc(proposal.id)}</code><span class="delta ${deltaClass}">${esc(delta)}</span></div>`
+      + (tasks ? `<div class="prop-tasks">${esc(tasks)}${esc(commit)}</div>` : "")
+      + `</li>`;
+  }).join("");
 }
 
-function renderBoard(b) {
-  if (!b.ok) { $("board").innerHTML = `<div class="empty">${esc(b.note)}</div>`; return; }
-  $("board").innerHTML = b.rows.map(r => `
-    <div class="row"><div class="name"><b>${esc(r.owner)}</b></div>
-    <span class="st">${esc(r.status)}</span></div>`).join("");
+function render(data) {
+  fetchFailed = false;
+  lastOk = Date.now();
+  lastGenerated = data.generated_at ? new Date(data.generated_at) : null;
+  renderGrader(data.grader || {});
+  renderMatrix(data.tasks || []);
+  renderLive(data.live || {});
+  renderProposals(data.proposals || []);
+  updateFreshness();
 }
 
-function renderBlockers(d) {
-  const b = [];
-  const key = (n) => d.keys.items.find(i => i.name === n);
-  if (!key("PRIMITIVE")?.ok) b.push(["Primitive account not created", "GitHub authorize click"]);
-  const notte = d.services.find(s => s.name === "Notte");
-  if (notte?.code === "SUSPENDED") b.push(["Notte account suspended", "support@notte.cc / ask at desk"]);
-  if (d.tools.docker?.out.includes("stopped")) b.push(["Docker / Colima not running", "colima start"]);
-  if (!d.jobs.length) b.push(["No graded Harbor run", "run the Bayline task"]);
-  if (!d.evidence.counts.screenshots) b.push(["No receipt screenshot", "capture the confirmation"]);
-  const tr = d.services.find(s => s.name === "traceroot");
-  if (tr && /^0 traces/.test(tr.code)) b.push(["No traces exported", "send one run to traceroot"]);
-
-  $("blockers").innerHTML = b.length
-    ? b.map(([what, fix]) => `<div class="row">
-        <div class="name"><span class="dot bad"></span><b>${esc(what)}</b></div>
-        <span class="meta">${esc(fix)}</span></div>`).join("")
-    : `<div class="row"><div class="name"><span class="dot ok"></span><b>Nothing blocking</b></div>
-        <span class="meta">all green</span></div>`;
+function updateFreshness() {
+  const fresh = $("fresh");
+  if (fetchFailed) {
+    fresh.textContent = "stale · fetch failed";
+    fresh.classList.add("stale");
+    return;
+  }
+  if (!lastGenerated || Number.isNaN(lastGenerated.getTime())) {
+    fresh.textContent = "no data";
+    fresh.classList.add("stale");
+    return;
+  }
+  const age = Math.max(0, (Date.now() - lastGenerated.getTime()) / 1000);
+  const stale = age > 30 || (lastOk != null && (Date.now() - lastOk) / 1000 > 30);
+  fresh.textContent = `${stale ? "stale" : "live"} · ${Math.round(age)}s`;
+  fresh.classList.toggle("stale", stale);
 }
 
-function tick(freezeIn) {
-  const s = Math.max(0, freezeIn - Math.floor((Date.now() - startedAt) / 1000));
-  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
-  $("countdown").innerHTML = `${h}<small>h</small> ${String(m).padStart(2,"0")}<small>m</small> ${String(sec).padStart(2,"0")}<small>s</small>`;
-  const pct = Math.min(100, Math.max(0, 100 - (s / (8 * 3600)) * 100));
-  $("timebar").style.width = pct.toFixed(1) + "%";
-  requestAnimationFrame(() => setTimeout(() => tick(freezeIn), 1000));
-}
-
-let startedAt = Date.now();
 async function refresh() {
-  const r = await fetch("/api/refresh", { cache: "no-store" });
-  const d = await r.json();
-  startedAt = Date.now();
-  $("date").textContent = d.date;
-  $("stamp").textContent = "updated " + d.now;
-  $("freezeLine").textContent = `Freeze at ${d.freeze_at} PT · ${Math.round(d.freeze_in / 60)} min left`;
-  renderKeys(d.keys); renderServices(d.services); renderJobs(d.jobs);
-  renderEvidence(d.evidence); renderRepo(d.repo, d.tools); renderBoard(d.board);
-  renderBlockers(d);
-  tick(d.freeze_in);
+  try {
+    const response = await fetch("/api/model", {cache: "no-store"});
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    render(await response.json());
+  } catch (error) {
+    fetchFailed = true;
+    updateFreshness();
+  }
 }
 
-(async function loop() {
-  try { await refresh(); } catch (e) { console.error(e); }
-  setInterval(async () => {
-    try {
-      const d = await (await fetch("/api/status", { cache: "no-store" })).json();
-      $("stamp").textContent = "updated " + d.now;
-      renderServices(d.services); renderJobs(d.jobs); renderEvidence(d.evidence);
-      renderRepo(d.repo, d.tools); renderBlockers(d);
-    } catch (e) {}
-  }, 15000);
-})();
+refresh();
+setInterval(refresh, 10000);
+setInterval(updateFreshness, 1000);
+}
 </script>
 </body>
 </html>

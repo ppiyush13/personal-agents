@@ -1,0 +1,164 @@
+{
+  "started": "2026-12-13T11:38:31",
+  "tasks": [
+    "cancel-dog-food-subscription",
+    "cancel-unused-subscriptions",
+    "cancel-services-after-move"
+  ],
+  "strategy_before": {},
+  "promoted": true,
+  "before": [
+    {
+      "task": "cancel-dog-food-subscription",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 0,
+      "failed": [
+        "cancelled",
+        "report_missing"
+      ],
+      "job": "artifacts/bayline/jobs/improve-113831-before-cancel-dog-food-subscription-strategy-113833",
+      "state": "blocked",
+      "spend_cents": 0,
+      "traceroot_run_ids": [
+        "cmxm8z99v022etay1wezzvedg"
+      ]
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 0,
+      "failed": [
+        "sleepaudio_cancelled",
+        "summary_sent",
+        "report_missing"
+      ],
+      "job": "artifacts/bayline/jobs/improve-113831-before-cancel-unused-subscriptions-strategy-114126",
+      "state": "blocked",
+      "spend_cents": 0,
+      "traceroot_run_ids": [
+        "cmxm92qxm023btay10tpa2als"
+      ]
+    },
+    {
+      "task": "cancel-services-after-move",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 0,
+      "failed": [
+        "beg_stop_1215",
+        "internet_cancel_label",
+        "insurance_moved",
+        "kai_told",
+        "report_missing"
+      ],
+      "job": "artifacts/bayline/jobs/improve-113831-before-cancel-services-after-move-strategy-114214",
+      "state": "blocked",
+      "spend_cents": 0,
+      "traceroot_run_ids": [
+        "cmxm93un8023qtay1zk3tgpr5"
+      ]
+    }
+  ],
+  "proposal": {
+    "id": "follow_explicit_cancel_link",
+    "kind": "policy",
+    "change": {
+      "follow_explicit_cancel_link": true
+    },
+    "description": "When the prominent control only postpones (skip or pause) and the page also has an explicit cancellation link, follow the cancellation link, verify the no-charge terms and the receipt, then report. Before: stop for manual review.",
+    "evidence": [
+      {
+        "task": "cancel-dog-food-subscription",
+        "job": "artifacts/bayline/jobs/improve-113831-before-cancel-dog-food-subscription-strategy-113833",
+        "failed": [
+          "cancelled",
+          "report_missing"
+        ],
+        "trace_match": "only skips"
+      }
+    ]
+  },
+  "strategy_after": {
+    "follow_explicit_cancel_link": true
+  },
+  "after": [
+    {
+      "task": "cancel-dog-food-subscription",
+      "valid": true,
+      "trusted_completion": 1,
+      "task_completion": 1,
+      "failed": [],
+      "job": "artifacts/bayline/jobs/improve-113831-after-cancel-dog-food-subscription-strategy-114305",
+      "state": "done",
+      "spend_cents": 0,
+      "traceroot_run_ids": [
+        "cmxm95aa5027btay1j9saunbw"
+      ]
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 0,
+      "failed": [
+        "sleepaudio_cancelled",
+        "summary_sent",
+        "report_missing"
+      ],
+      "job": "artifacts/bayline/jobs/improve-113831-after-cancel-unused-subscriptions-strategy-114412",
+      "state": "blocked",
+      "spend_cents": 0,
+      "traceroot_run_ids": [
+        "cmxm96cu1028qtay1xef267pb"
+      ]
+    },
+    {
+      "task": "cancel-services-after-move",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 0,
+      "failed": [
+        "beg_stop_1215",
+        "internet_cancel_label",
+        "insurance_moved",
+        "kai_told",
+        "report_missing"
+      ],
+      "job": "artifacts/bayline/jobs/improve-113831-after-cancel-services-after-move-strategy-114501",
+      "state": "blocked",
+      "spend_cents": 0,
+      "traceroot_run_ids": [
+        "cmxm97ftc029atay1xmr5xvuh"
+      ]
+    }
+  ],
+  "per_task": [
+    {
+      "task": "cancel-dog-food-subscription",
+      "before": 0,
+      "after": 1,
+      "comparable": true,
+      "regressed": false
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "before": 0,
+      "after": 0,
+      "comparable": true,
+      "regressed": false
+    },
+    {
+      "task": "cancel-services-after-move",
+      "before": 0,
+      "after": 0,
+      "comparable": true,
+      "regressed": false
+    }
+  ],
+  "trusted_before": 0,
+  "trusted_after": 1,
+  "compared_tasks": 3,
+  "decision": "Promoted follow_explicit_cancel_link: trusted 0 -> 1 of 3, no task regressed, no spend."
+}

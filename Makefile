@@ -1,4 +1,4 @@
-.PHONY: setup world demo eval doctor lessons test clean
+.PHONY: setup world demo demo-mock improve score eval doctor lessons test clean
 
 PY := uv run
 
@@ -8,7 +8,17 @@ setup:            ## install deps, browsers, env file
 world:            ## run the simulated Bayline world on :8787
 	$(PY) python -m uvicorn mockworld.app:app --host 127.0.0.1 --port 8787 --reload
 
-demo:             ## run all three chores end to end
+demo:             ## official DogBox cancellation: hosted world, smol Cloud, Notte, /__grade
+	set -a; . ./.env; set +a; $(PY) python scripts/bayline_demo.py
+
+improve:          ## gated loop: run public tasks, propose one change, re-run, promote if better
+	set -a; . ./.env; set +a; $(PY) python scripts/bayline_improve.py; status=$$?; \
+	$(PY) python scripts/bayline_improve_summary.py; exit $$status
+
+score:            ## LABEL=public [TASKS=a,b] score the promoted strategy with the general agent
+	set -a; . ./.env; set +a; BAYLINE_WORKER=agent $(PY) python scripts/bayline_score.py
+
+demo-mock:        ## the three simulated chores against the local mock world
 	$(PY) pa demo
 
 eval:             ## baseline vs improved scores

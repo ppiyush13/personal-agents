@@ -17,6 +17,7 @@ dependencies = [
     "notte-sdk>=1.7",
     "traceroot>=0.4",
     "python-dotenv>=1.0",
+    "anthropic>=2.20.0",
 ]
 
 [project.scripts]

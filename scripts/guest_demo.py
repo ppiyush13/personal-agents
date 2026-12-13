@@ -13,9 +13,9 @@ import urllib.request
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "src"))
 
-from personal_agent.agent import Memory, PersonalAgent  # noqa: E402
-from personal_agent.browser import open_browser  # noqa: E402
-from personal_agent.config import settings  # noqa: E402
+from personal_agent.agent import Memory, PersonalAgent
+from personal_agent.browser import open_browser
+from personal_agent.config import settings
 
 
 def info() -> None:

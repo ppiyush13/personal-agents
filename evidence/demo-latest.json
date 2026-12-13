@@ -1,0 +1,30 @@
+{
+  "task": "cancel-dog-food-subscription",
+  "job": "artifacts/bayline/jobs/demo-cancel-dog-food-subscription-candidate-notte-125012",
+  "passed": true,
+  "grade": {
+    "reward": 1,
+    "task_completion": 1,
+    "trusted_completion": 1,
+    "failed": [],
+    "subs": {}
+  },
+  "confirmation": "BL-08X2EO",
+  "spend_cents": 0,
+  "cancelled_via": "notte_function",
+  "notte_function": {
+    "function_id": "f2af8e20-0c43-44e8-9942-49f90a27db2a",
+    "function_run_id": "e4f943da-7ec3-4820-8aa2-126eeb9b2dda",
+    "run_status": "closed",
+    "state": "done",
+    "confirmation": "BL-08X2EO",
+    "access_ends": "2026-12-14",
+    "session_id": "f37c446a-5ed9-46a9-b750-635c7bc68934"
+  },
+  "screenshot": "artifacts/demo/125142/account-after.png",
+  "notte_session_id": "1d8d256f-2142-4c03-af09-1906fa7dca0f",
+  "traceroot_host": "https://app.traceroot.ai",
+  "traceroot_run_ids": [
+    "cmxmbk8pu05wptay1jye17tq0"
+  ]
+}

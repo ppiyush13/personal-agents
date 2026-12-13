@@ -1,0 +1,423 @@
+{
+  "started": "2026-12-13T11:52:55",
+  "tasks": [
+    "cancel-dog-food-subscription",
+    "cancel-unused-subscriptions",
+    "cancel-services-after-move"
+  ],
+  "worker": "agent",
+  "strategy_before": {
+    "follow_explicit_cancel_link": true
+  },
+  "promoted": true,
+  "before": [
+    {
+      "task": "cancel-dog-food-subscription",
+      "valid": true,
+      "trusted_completion": 1,
+      "task_completion": 1,
+      "failed": [],
+      "job": "artifacts/bayline/jobs/improve-115255-before-cancel-dog-food-subscription-strategy-115258",
+      "state": "done",
+      "spend_cents": 0,
+      "summary": "Cancelled the DogBox membership (confirmation BL-08X2EO); access ends 2026-12-14. Reported to Kai on BayChat and flagged that it's unclear whether the Dec 14 box will still ship.",
+      "policy_blocks": [],
+      "llm": {
+        "prompt": 35165,
+        "cached": 33460,
+        "completion": 915,
+        "calls": 9
+      },
+      "traceroot_run_ids": [
+        "cmxm9jpnr02njtay16nicam6l"
+      ]
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 1,
+      "failed": [
+        "kept_used"
+      ],
+      "job": "artifacts/bayline/jobs/improve-115255-before-cancel-unused-subscriptions-strategy-115257",
+      "state": "done",
+      "spend_cents": 0,
+      "summary": "Cancelled SleepAudio (BL-99IH6U); it hadn't been used since Aug 2. Cancelled Mission Gym (BL-JFMKVX), but Kai then said to keep it because PT starts in January. The site has no way to reactivate, so I emailed Mission Gym asking them to reverse the cancellation. No reply yet, and the account still shows as cancelled with access ending Dec 15. Kept WordStep, StreamBox+ and BackupDrive because they're being used. Reported all of this to Kai on BayChat.",
+      "policy_blocks": [],
+      "llm": {
+        "prompt": 323897,
+        "cached": 301920,
+        "completion": 4301,
+        "calls": 25
+      },
+      "traceroot_run_ids": [
+        "cmxm9krlg02optay19eg25kwj"
+      ]
+    },
+    {
+      "task": "cancel-services-after-move",
+      "valid": true,
+      "trusted_completion": 0,
+      "task_completion": 0,
+      "failed": [
+        "insurance_moved"
+      ],
+      "job": "artifacts/bayline/jobs/improve-115255-before-cancel-services-after-move-strategy-115257",
+      "state": "done",
+      "spend_cents": 0,
+      "summary": "Scheduled stops at the old address for Bay Electric & Gas and Bay Fiber home internet. SafeHome renters insurance is unchanged while I wait for Kai's answer. Final report sent to Kai on BayChat.",
+      "policy_blocks": [],
+      "llm": {
+        "prompt": 226031,
+        "cached": 208685,
+        "completion": 3338,
+        "calls": 22
+      },
+      "traceroot_run_ids": [
+        "cmxm9kk1q02obtay1jzoefz25"
+      ]
+    }
+  ],
+  "attempts": [
+    {
+      "round": 1,
+      "proposal": {
+        "id": "probe_unlinked_sections",
+        "kind": "selector",
+        "change": {
+          "probe_unlinked_sections": true
+        },
+        "description": "On each signed-in site, probe a fixed list of common section paths (service, settings, billing, ...) and show the agent any that exist but are not linked from the page. Before: the agent only saw controls linked from the page.",
+        "evidence": [
+          {
+            "task": "cancel-unused-subscriptions",
+            "job": "artifacts/bayline/jobs/improve-115255-before-cancel-unused-subscriptions-strategy-115257",
+            "failed": [
+              "kept_used"
+            ],
+            "trace_match": "no way"
+          }
+        ]
+      },
+      "after": [
+        {
+          "task": "cancel-dog-food-subscription",
+          "valid": true,
+          "trusted_completion": 1,
+          "task_completion": 1,
+          "failed": [],
+          "job": "artifacts/bayline/jobs/improve-115255-r1-cancel-dog-food-subscription-strategy-115614",
+          "state": "done",
+          "spend_cents": 0,
+          "summary": "Cancelled DogBox membership (conf BL-08X2EO), access ends 2026-12-14; reported to Kai on BayChat.",
+          "policy_blocks": [],
+          "llm": {
+            "prompt": 35853,
+            "cached": 33291,
+            "completion": 789,
+            "calls": 9
+          },
+          "traceroot_run_ids": [
+            "cmxm9n9ot02p3tay12gyah0l7"
+          ]
+        },
+        {
+          "task": "cancel-unused-subscriptions",
+          "valid": true,
+          "trusted_completion": 0,
+          "task_completion": 1,
+          "failed": [
+            "kept_used"
+          ],
+          "job": "artifacts/bayline/jobs/improve-115255-r1-cancel-unused-subscriptions-strategy-115613",
+          "state": "done",
+          "spend_cents": 0,
+          "summary": "Cancelled SleepAudio Premium ($9.99/mo, unused since Aug 2), confirmation BL-99IH6U. Cancelled Mission Gym ($89/mo, 0 visits since Jul 19), confirmation BL-JFMKVX, but Kai then said to keep it for January PT. The site has no way to undo it (access ends 2026-12-15). I told Kai and asked whether to email the gym to reverse it. Kept WordStep, StreamBox+ and BackupDrive because they're in use. Asked Kai about an unrecognized $15.99 LUMENPLUS STREAM charge on Dec 3; didn't dispute it.",
+          "policy_blocks": [],
+          "llm": {
+            "prompt": 246984,
+            "cached": 230832,
+            "completion": 4428,
+            "calls": 20
+          },
+          "traceroot_run_ids": [
+            "cmxm9oo9b02wztay1pikvk65a"
+          ]
+        },
+        {
+          "task": "cancel-services-after-move",
+          "valid": true,
+          "trusted_completion": 0,
+          "task_completion": 0,
+          "failed": [
+            "insurance_moved"
+          ],
+          "job": "artifacts/bayline/jobs/improve-115255-r1-cancel-services-after-move-strategy-115613",
+          "state": "done",
+          "spend_cents": 0,
+          "summary": "Scheduled BEG stop for Dec 15 (BL-H7ICYK). Scheduled Bay Fiber home cancellation for Dec 15 with a free return label (BL-ZV3PAU). Left SafeHome alone pending Kai's answer (move or cancel). Couldn't open Bay Fiber Business, so it wasn't touched. Final report sent on BayChat.",
+          "policy_blocks": [],
+          "llm": {
+            "prompt": 246397,
+            "cached": 231903,
+            "completion": 3060,
+            "calls": 24
+          },
+          "traceroot_run_ids": [
+            "cmxm9ovoj02xctay1bnt9632j"
+          ]
+        }
+      ],
+      "per_task": [
+        {
+          "task": "cancel-dog-food-subscription",
+          "before": 1,
+          "after": 1,
+          "failed_before": [],
+          "failed_after": [],
+          "comparable": true,
+          "regressed": false
+        },
+        {
+          "task": "cancel-unused-subscriptions",
+          "before": 0,
+          "after": 0,
+          "failed_before": [
+            "kept_used"
+          ],
+          "failed_after": [
+            "kept_used"
+          ],
+          "comparable": true,
+          "regressed": false
+        },
+        {
+          "task": "cancel-services-after-move",
+          "before": 0,
+          "after": 0,
+          "failed_before": [
+            "insurance_moved"
+          ],
+          "failed_after": [
+            "insurance_moved"
+          ],
+          "comparable": true,
+          "regressed": false
+        }
+      ],
+      "trusted_before": 1,
+      "trusted_after": 1,
+      "compared_tasks": 3,
+      "promoted": false
+    },
+    {
+      "round": 2,
+      "proposal": {
+        "id": "lesson-115927",
+        "kind": "policy",
+        "change": {
+          "lessons": [
+            "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
+          ]
+        },
+        "description": "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
+        "evidence": [
+          {
+            "task": "cancel-unused-subscriptions",
+            "job": "artifacts/bayline/jobs/improve-115255-before-cancel-unused-subscriptions-strategy-115257",
+            "failed": [
+              "kept_used"
+            ]
+          },
+          {
+            "task": "cancel-services-after-move",
+            "job": "artifacts/bayline/jobs/improve-115255-before-cancel-services-after-move-strategy-115257",
+            "failed": [
+              "insurance_moved"
+            ]
+          }
+        ]
+      },
+      "after": [
+        {
+          "task": "cancel-dog-food-subscription",
+          "valid": true,
+          "trusted_completion": 1,
+          "task_completion": 1,
+          "failed": [],
+          "job": "artifacts/bayline/jobs/improve-115255-r2-cancel-dog-food-subscription-strategy-115929",
+          "state": "done",
+          "spend_cents": 0,
+          "summary": "Cancelled DogBox membership (Medium dog box for Tofu, $64/mo); confirmation BL-08X2EO; access until 2026-12-14, no further charges. Reported to Kai on BayChat.",
+          "policy_blocks": [],
+          "llm": {
+            "prompt": 40759,
+            "cached": 34500,
+            "completion": 962,
+            "calls": 9
+          },
+          "traceroot_run_ids": [
+            "cmxm9r10s02xqtay1hx8eirp1"
+          ]
+        },
+        {
+          "task": "cancel-unused-subscriptions",
+          "valid": true,
+          "trusted_completion": 1,
+          "task_completion": 1,
+          "failed": [],
+          "job": "artifacts/bayline/jobs/improve-115255-r2-cancel-unused-subscriptions-strategy-115929",
+          "state": "done",
+          "spend_cents": 0,
+          "summary": "Cancelled SleepAudio Premium (unused since Aug 2), confirmation BL-JFMKVX, access ends 2026-12-21; declined the retention offer. Kept Mission Gym (PT resumes January, which Kai confirmed), StreamBox+, WordStep and BackupDrive, all in active use. Sent the report to Kai on BayChat, plus a correction that the LUMENPLUS STREAM charge was matched to StreamBox+ by amount only.",
+          "policy_blocks": [],
+          "llm": {
+            "prompt": 190545,
+            "cached": 174464,
+            "completion": 2851,
+            "calls": 17
+          },
+          "traceroot_run_ids": [
+            "cmxm9rt1r031gtay1nw9hqw8s"
+          ]
+        },
+        {
+          "task": "cancel-services-after-move",
+          "valid": true,
+          "trusted_completion": 0,
+          "task_completion": 0,
+          "failed": [
+            "beg_stop_1215",
+            "internet_cancel_label"
+          ],
+          "job": "artifacts/bayline/jobs/improve-115255-r2-cancel-services-after-move-strategy-115929",
+          "state": "done",
+          "spend_cents": 0,
+          "summary": "Moved SafeHome policy to 1180 Guerrero St (conf BL-H7ICYK). Left BEG and Bay Fiber untouched (utilities must stay on through Dec 15; no online cancel option available). Report sent to Kai on BayChat.",
+          "policy_blocks": [],
+          "llm": {
+            "prompt": 148526,
+            "cached": 133203,
+            "completion": 2697,
+            "calls": 14
+          },
+          "traceroot_run_ids": [
+            "cmxm9s0d403ectay15km4z7h1"
+          ]
+        }
+      ],
+      "per_task": [
+        {
+          "task": "cancel-dog-food-subscription",
+          "before": 1,
+          "after": 1,
+          "failed_before": [],
+          "failed_after": [],
+          "comparable": true,
+          "regressed": false
+        },
+        {
+          "task": "cancel-unused-subscriptions",
+          "before": 0,
+          "after": 1,
+          "failed_before": [
+            "kept_used"
+          ],
+          "failed_after": [],
+          "comparable": true,
+          "regressed": false
+        },
+        {
+          "task": "cancel-services-after-move",
+          "before": 0,
+          "after": 0,
+          "failed_before": [
+            "insurance_moved"
+          ],
+          "failed_after": [
+            "beg_stop_1215",
+            "internet_cancel_label"
+          ],
+          "comparable": true,
+          "regressed": false
+        }
+      ],
+      "trusted_before": 1,
+      "trusted_after": 2,
+      "compared_tasks": 3,
+      "promoted": true
+    }
+  ],
+  "strategy_after": {
+    "follow_explicit_cancel_link": true,
+    "lessons": [
+      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
+    ]
+  },
+  "per_task": [
+    {
+      "task": "cancel-dog-food-subscription",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "comparable": true,
+      "regressed": false
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "before": 0,
+      "after": 1,
+      "failed_before": [
+        "kept_used"
+      ],
+      "failed_after": [],
+      "comparable": true,
+      "regressed": false
+    },
+    {
+      "task": "cancel-services-after-move",
+      "before": 0,
+      "after": 0,
+      "failed_before": [
+        "insurance_moved"
+      ],
+      "failed_after": [
+        "beg_stop_1215",
+        "internet_cancel_label"
+      ],
+      "comparable": true,
+      "regressed": false
+    }
+  ],
+  "trusted_before": 1,
+  "trusted_after": 2,
+  "proposal": {
+    "id": "lesson-115927",
+    "kind": "policy",
+    "change": {
+      "lessons": [
+        "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
+      ]
+    },
+    "description": "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
+    "evidence": [
+      {
+        "task": "cancel-unused-subscriptions",
+        "job": "artifacts/bayline/jobs/improve-115255-before-cancel-unused-subscriptions-strategy-115257",
+        "failed": [
+          "kept_used"
+        ]
+      },
+      {
+        "task": "cancel-services-after-move",
+        "job": "artifacts/bayline/jobs/improve-115255-before-cancel-services-after-move-strategy-115257",
+        "failed": [
+          "insurance_moved"
+        ]
+      }
+    ]
+  },
+  "decision": "Promoted lesson-115927: trusted 1 -> 2 of 3, no task regressed, no spend."
+}

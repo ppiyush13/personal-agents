@@ -1,0 +1,29 @@
+{
+  "strategy": {
+    "follow_explicit_cancel_link": true,
+    "lessons": [
+      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
+    ]
+  },
+  "promoted": [
+    {
+      "id": "follow_explicit_cancel_link",
+      "kind": "policy",
+      "at": "2026-12-13T11:38:31",
+      "evidence": "artifacts/improve.json"
+    },
+    {
+      "id": "lesson-115927",
+      "kind": "policy",
+      "at": "2026-12-13T11:52:55",
+      "description": "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
+      "evidence": "artifacts/improve-agent-1.json"
+    }
+  ],
+  "reverted": [
+    {
+      "id": "lesson-122230",
+      "evidence": "artifacts/regression-check-lesson-122230.json"
+    }
+  ]
+}

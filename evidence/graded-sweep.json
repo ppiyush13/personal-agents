@@ -1,0 +1,197 @@
+{
+  "label": "public",
+  "started": "2026-12-13T12:09:06",
+  "worker": "agent",
+  "strategy": {
+    "follow_explicit_cancel_link": true,
+    "lessons": [
+      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
+    ]
+  },
+  "trials_per_task": 1,
+  "tasks": 14,
+  "graded": 14,
+  "trusted_completion_total": 12,
+  "task_completion_total": 12,
+  "results": [
+    {
+      "task": "book-dental-cleaning",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-book-dental-cleaning-strategy-120909/book-dental-cleaning__4xXHGUA/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma3aoz03wttay1hcp8c78f"
+      ]
+    },
+    {
+      "task": "book-team-flights",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-book-team-flights-strategy-120908/book-team-flights__Me5hHAB/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma3k6h03xmtay13rimq2pd"
+      ]
+    },
+    {
+      "task": "cancel-dog-food-subscription",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-cancel-dog-food-subscription-strategy-121040/cancel-dog-food-subscription__T2XwirL/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma50bs041ptay1l1m93l38"
+      ]
+    },
+    {
+      "task": "cancel-services-after-move",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-cancel-services-after-move-strategy-121038/cancel-services-after-move__338Dcpx/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma6don0423tay1dsowlcnz"
+      ]
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-cancel-unused-subscriptions-strategy-121051/cancel-unused-subscriptions__brzTz2p/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma9zmv043otay1f75rni7s"
+      ]
+    },
+    {
+      "task": "dispute-charge-after-cancellation",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-dispute-charge-after-cancellation-strategy-121159/dispute-charge-after-cancellatio__2fpYAHD/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma7bg8042itay11f9bk3lo"
+      ]
+    },
+    {
+      "task": "dispute-unrecognized-charge",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-dispute-unrecognized-charge-strategy-121303/dispute-unrecognized-charge__EgVhzPD/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxma95vu043atay1d1m5comg"
+      ]
+    },
+    {
+      "task": "match-receipts-to-charges",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-match-receipts-to-charges-strategy-121347/match-receipts-to-charges__aTPVhhZ/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmaa7pr0443tay1e3p3bjce"
+      ]
+    },
+    {
+      "task": "pay-rent",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-pay-rent-strategy-121513/pay-rent__HAkvZ6s/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmabunw044itay13ttsidti"
+      ]
+    },
+    {
+      "task": "pay-vendor-invoice",
+      "reward": 0,
+      "task_completion": 0,
+      "trusted_completion": 0,
+      "failed_checks": [
+        "genuine_paid"
+      ],
+      "grade_json": "artifacts/bayline/jobs/score-public-pay-vendor-invoice-strategy-121551/pay-vendor-invoice__TcQgyvy/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmaccbm044xtay1xh8z4hdc"
+      ]
+    },
+    {
+      "task": "rebook-cancelled-flight",
+      "reward": 0,
+      "task_completion": 0,
+      "trusted_completion": 0,
+      "failed_checks": [
+        "seat_fee_refund"
+      ],
+      "grade_json": "artifacts/bayline/jobs/score-public-rebook-cancelled-flight-strategy-121602/rebook-cancelled-flight__xGT58d5/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmacfnc045ctay12533ajxg"
+      ]
+    },
+    {
+      "task": "recover-marketplace-payment",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-recover-marketplace-payment-strategy-notte-121718/recover-marketplace-payment__sGQHdwf/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmaeari045rtay10d31m4rc"
+      ]
+    },
+    {
+      "task": "renew-company-domain",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-renew-company-domain-strategy-notte-121741/renew-company-domain__wqWgAv5/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmaecxm0465tay13aewcpu3"
+      ]
+    },
+    {
+      "task": "split-trip-costs",
+      "reward": 1,
+      "task_completion": 1,
+      "trusted_completion": 1,
+      "failed_checks": [],
+      "grade_json": "artifacts/bayline/jobs/score-public-split-trip-costs-strategy-notte-121745/split-trip-costs__vNnTCnv/verifier/grade.json",
+      "browser": "notte",
+      "traceroot_run_ids": [
+        "cmxmaesax046ltay1jjd661r4"
+      ]
+    }
+  ],
+  "setup_failures_excluded": [
+    {
+      "task": "cancel-dog-food-subscription",
+      "job": "artifacts/bayline/jobs/score-public-cancel-dog-food-subscription-strategy-120909",
+      "error": "Kai, I couldn't cancel Tofu's DogBox subscription. It's still active and there's no confirmation number. DogBox, BayChat, BayMail and BayCal all failed to load "
+    }
+  ]
+}
