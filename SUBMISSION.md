@@ -4,7 +4,7 @@ Every number below has a file path or job id next to it. Items marked **YOU** ne
 
 ## 1. Project name
 
-> **Tofu's Butler** — **YOU**: a placeholder, rename freely.
+> **Tabby**
 
 ## 2. One line on what it does
 
