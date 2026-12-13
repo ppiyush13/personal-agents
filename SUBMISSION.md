@@ -42,7 +42,7 @@ drops) are rerun and listed apart, never scored.
 | Public, previous playbook | 12/14 | `artifacts/graded-sweep.json` |
 | Held-out (unlocks 15:45) | _pending_ | `artifacts/graded-sweep-heldout.json` |
 
-The 12/14 sweep used the playbook before the last lesson set. Three single-lesson candidates were
+The 12/14 sweep used the playbook before the last lesson set. Two single-lesson candidates were
 swept in between and reverted (`artifacts/improve.json`). One official trial per task.
 
 | Public task | Trusted | Failed checks | TraceRoot run |
