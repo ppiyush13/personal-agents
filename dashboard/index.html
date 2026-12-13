@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tabby · Kai's personal agent</title>
-<meta name="description" content="Tabby's official scores, guardrails, lessons in use and the changes it tried on itself, each read from files on disk.">
+<meta name="description" content="Tabby: official scores and per-chore evidence, read from files on disk.">
 <script>
 try { const t = localStorage.getItem("kai-dashboard-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
@@ -45,7 +45,6 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offse
 .brand{display:flex;align-items:center;gap:10px}
 .mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:750;font-size:15px;flex:none}
 h1{font-size:22px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0}
-.tagline{font-size:12px;color:var(--mute)}
 .head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fresh{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 9px;font-variant-numeric:tabular-nums;background:var(--surface);white-space:nowrap}
 .fresh::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
@@ -65,105 +64,114 @@ h2{font-size:16px;line-height:1.2;font-weight:650;letter-spacing:-.02em;margin:0
 .num{font-variant-numeric:tabular-nums}
 .empty{font-size:12.5px;color:var(--mute);padding:8px 0}
 
-/* headline tiles */
-.tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:12px}
-.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:3px}
-.tile .big{font-size:30px;line-height:1.1;font-weight:680;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
-.tile.primary .big{font-size:40px}
-.tile .big small{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:6px}
-.tile .big.ok{color:var(--ok)}.tile .big.bad{color:var(--bad)}.tile .big.pend{color:var(--amb);font-size:24px}
-.tile .sub{font-size:12px;color:var(--ink)}
-.tile .sub b{font-weight:650}
-.tile .src{margin-top:auto;padding-top:4px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.tile .big{font-size:38px;line-height:1.05;font-weight:680;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile .big.ok{color:var(--ok)}.tile .big.bad{color:var(--bad)}.tile .big.pend{color:var(--amb)}
+.tile .sub{font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums}
+.tile .sub b{color:var(--ink);font-weight:650}
+.moves{display:flex;flex-direction:column;gap:3px;margin-top:2px}
+.mv{display:flex;align-items:baseline;gap:8px;font-size:12px;color:var(--mute)}
+.mv{white-space:nowrap}
+.mv b{font-size:17px;font-weight:680;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap;min-width:70px}
+.mv b i{font-style:normal;color:var(--mute);font-weight:400;margin:0 4px}
+.mv b .to{color:var(--ok)}.mv b .to.down{color:var(--bad)}
 
-/* pills */
+/* pills and chips */
 .pill{display:inline-flex;align-items:center;gap:4px;border-radius:var(--r-pill);padding:2px 8px;font-size:10.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;background:var(--surface-2);color:var(--mute)}
 .pill.ok{background:var(--ok-bg);color:var(--ok)}
 .pill.bad{background:var(--bad-bg);color:var(--bad)}
 .pill.amb{background:var(--amb-bg);color:var(--amb)}
+a.chip,.chip{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:var(--r-pill);padding:2px 9px;font-size:11px;font-weight:600;color:var(--ink);background:var(--surface);white-space:nowrap}
+a.chip:hover{border-color:var(--line-strong);text-decoration:none}
+.chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--mute);flex:none}
+.chip.notte::before{background:#7c5cff}.chip.trace::before{background:#f08a24}.chip.smol::before{background:#2aa7a0}
+.stack{display:flex;gap:6px;flex-wrap:wrap}
 
-/* timeline */
-.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.step{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:9px 11px}
-.step .move{font-size:22px;font-weight:680;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
-.step .move .from{color:var(--mute)}
-.step .move .arrow{color:var(--mute);margin:0 6px;font-weight:400}
-.step .move .to{color:var(--ok)}
-.step .move small{font-size:12px;font-weight:600;color:var(--mute);margin-left:5px}
-.step p{margin:0 0 4px;font-size:11.5px;color:var(--ink)}
-table.hist{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
-.hist th{font-size:10px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}
-.hist td{padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.hist tr:last-child td{border-bottom:0}
-.hist td.n{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
-.table-wrap{overflow-x:auto}
+/* chore rows */
+.group-head{display:flex;align-items:baseline;gap:10px;margin:0 0 4px}
+.group-head .count{font-size:13px;font-weight:650;color:var(--mute);font-variant-numeric:tabular-nums}
+.rows{display:flex;flex-direction:column}
+details.row{border-top:1px solid var(--line)}
+details.row:first-child{border-top:0}
+details.row>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:7px 2px;cursor:pointer;min-height:44px}
+details.row>summary::-webkit-details-marker{display:none}
+details.row>summary:hover .name{color:var(--link)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:none}
+.dot.bad{background:var(--bad)}
+.name{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 0 250px}
+.tag{flex:none}
+.thumbs{display:flex;gap:4px;flex:1 1 0;overflow:hidden;padding:2px}
+.thumb{flex:none;width:50px;height:32px;border:1px solid var(--line);border-radius:5px;overflow:hidden;background:#fff;padding:0;cursor:pointer;position:relative;display:grid;place-items:center}
+.thumb img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.thumb.video{background:var(--ink);color:var(--bg);font-size:11px}
+.thumb[aria-current=true]{outline:2px solid var(--link);outline-offset:1px}
+.links{display:flex;gap:6px;flex:none}
+.chev{flex:none;color:var(--mute);transition:transform .15s;font-size:12px;width:12px;text-align:center}
+details[open]>summary .chev{transform:rotate(90deg)}
+.row-body{padding:2px 2px 12px}
+.meta{font:400 10.5px/1.5 var(--mono);color:var(--mute);overflow-wrap:anywhere;margin-top:6px}
+.meta .bad{color:var(--bad)}
 
-/* chores */
-.chores{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
-.chore{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
-.chore:nth-child(1),.chore:nth-child(2){border-top:0}
-.chore .task{font:500 12px/1.3 var(--mono);overflow-wrap:anywhere}
-.chore .was{font-size:10.5px;color:var(--mute);white-space:nowrap}
-.chore .was.fixed{color:var(--ok);font-weight:650}
-.chore .ids{grid-column:1/-1}
+/* carousel */
+.car{outline:0}
+.stage{position:relative;background:#0a0d0f;border-radius:10px;overflow:hidden;display:grid;place-items:center;height:min(56vh,460px)}
+.stage img,.stage video{max-width:100%;max-height:100%;width:auto;height:100%;object-fit:contain;display:block}
+.stage img{cursor:zoom-in}
+.car button.nav,.car button.tool{position:absolute;border:0;background:rgba(10,14,16,.62);color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;display:grid;place-items:center;z-index:2}
+.car button.nav:hover,.car button.tool:hover{background:rgba(10,14,16,.85)}
+.car button.prev{left:10px;top:calc(50% - 18px)}.car button.next{right:10px;top:calc(50% - 18px)}
+.car button.zoom{right:10px;top:10px;font-size:15px}
+.car .cap{margin-left:auto;align-self:center;flex:none;color:var(--mute);font-size:11.5px;font-weight:600;padding:0 4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.car.zoomed .cap{color:#cfd8dc;margin-left:12px}
+.film{display:flex;gap:6px;margin-top:8px;overflow-x:auto;padding:2px}
+.film .thumb{flex:none}
+.film .thumb{width:76px;height:48px}
+.car.zoomed{position:fixed;inset:0;z-index:50;background:rgba(5,8,10,.94);padding:14px;display:flex;flex-direction:column}
+.car.zoomed .stage{flex:1;height:auto;background:transparent}
+.car.zoomed .stage img{cursor:zoom-out}
+.car.zoomed .film{justify-content:center}
 
-/* demo */
-.demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:start}
-.run{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:9px 11px}
-.run.pass{border-color:var(--ok)}
-.run.fail{border-color:var(--bad)}
-.run-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
-.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:12px;margin:0}
-.kv dt{color:var(--mute)}
-.kv dd{margin:0;overflow-wrap:anywhere}
-.run p{margin:6px 0 0;font-size:11.5px}
-.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.shot{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2);color:var(--ink)}
-.shot:hover{border-color:var(--line-strong);text-decoration:none}
-.shot img{display:block;width:100%;height:110px;object-fit:contain;background:#fff;padding:4px}
-.shot .cap{display:block;padding:5px 7px;font-size:10.5px}
-.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
-.dot{font:600 10px/1 var(--mono);padding:3px 5px;border-radius:5px;background:var(--ok-bg);color:var(--ok)}
-.dot.fail{background:var(--bad-bg);color:var(--bad)}
+/* quiet disclosure sections */
+details.more{border-top:1px solid var(--line)}
+details.more:first-child{border-top:0}
+details.more>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:9px 2px;cursor:pointer;font-size:13.5px;font-weight:600;min-height:40px}
+details.more>summary::-webkit-details-marker{display:none}
+details.more>summary .count{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto;font-size:12px}
+.lines{padding:0 0 8px 22px}
+details.line{border-top:1px solid var(--line)}
+details.line>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;font-size:12.5px}
+details.line>summary::-webkit-details-marker{display:none}
+details.line>summary .t{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+details.line>summary .n{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
+details.line>summary .n .up{color:var(--ok)}details.line>summary .n .down{color:var(--bad)}
+details.line>summary code{font:500 11.5px/1.3 var(--mono);white-space:nowrap}
+.grp{margin:10px 0 2px}
+.tline{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+.grp+.tline{border-top:0}
+.tline .t{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tline .r{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:46%}
+.pill.local{background:transparent;border:1px dashed var(--line-strong);color:var(--mute)}
+.full{font-size:12px;line-height:1.5;color:var(--mute);padding:0 0 8px;overflow-wrap:anywhere}
+.full p{margin:0 0 4px;color:var(--ink)}
+.full .f{font:400 10.5px/1.4 var(--mono);display:block}
 
-/* two-column text sections */
-.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
-.cols>.panel{margin-top:12px}
-.items{list-style:none;margin:0;padding:0}
-.item{padding:8px 0;border-top:1px solid var(--line)}
-.item:first-child{border-top:0;padding-top:0}
-.item-head{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
-.item-head strong{font-size:13px;font-weight:650}
-.item-head code{font:500 12px/1.3 var(--mono)}
-.item-head .right{margin-left:auto}
-.item p{margin:3px 0 2px;font-size:12.5px;line-height:1.45}
-.checks{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:11.5px}
-.checks .c b{font-variant-numeric:tabular-nums;font-weight:680}
-.checks .c .up{color:var(--ok)}.checks .c .down{color:var(--bad)}.checks .c .flat{color:var(--mute)}
-.why{font-size:11.5px;color:var(--mute);margin-top:2px}
-
-@media(max-width:900px){
-  .tiles{grid-template-columns:1fr 1fr}
-  .demo-grid{grid-template-columns:1fr 1fr}
-  .demo-grid .shots-col{grid-column:1/-1}
-  .cols{grid-template-columns:1fr}
-}
+@media(max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
 @media(max-width:720px){
-  .tagline{display:none}
-  .steps{grid-template-columns:1fr}
-  .chores{grid-template-columns:1fr}
-  .hist thead{display:none}
-  .hist tr{display:block;padding:7px 0;border-bottom:1px solid var(--line)}
-  .hist tr:last-child{border-bottom:0}
-  .hist td{display:inline-block;border:0;padding:0 8px 2px 0}
-  .hist td:nth-child(n+4){display:block}
-  .chore:nth-child(2){border-top:1px solid var(--line)}
-  .demo-grid{grid-template-columns:1fr}
+  .stack{display:none}
   .theme button{min-height:40px}
-  .panel,.tile{padding:10px 11px}
-  .tile.primary{grid-column:1/-1}
-  .tile .big{font-size:24px}.tile.primary .big{font-size:34px}
-  .tile .big.pend{font-size:20px}
+  .panel,.tile{padding:10px 12px}
+  .tile .big{font-size:30px}
+  .thumbs{display:none}
+  .name{flex:1 1 0}
+  summary .tag{display:none}
+  .links .chip{padding:2px 7px}
+  .stage{height:min(48vh,300px)}
+  .lines{padding-left:6px}
+  .tline{flex-wrap:wrap;gap:3px 8px}
+  .tline .t{flex:1 1 100%;white-space:normal}
+  .tline .r{max-width:none;white-space:normal;flex:1 1 0}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -175,10 +183,12 @@ table.hist{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
     <div class="brand">
       <span class="mark" aria-hidden="true">T</span>
       <h1>Tabby</h1>
-      <span class="tagline">Kai's personal agent · does money chores in a real browser and improves from its own traces</span>
+      <span class="stack" aria-label="Stack">
+        <span class="chip smol">smol VM</span><span class="chip notte">Notte browser</span><span class="chip trace">TraceRoot</span>
+      </span>
     </div>
     <div class="head-tools">
-      <span class="fresh" id="fresh" title="Age of the indexed data; every figure is re-read from disk every 10 seconds">—</span>
+      <span class="fresh" id="fresh" title="Every figure is re-read from files on disk every 10 seconds">—</span>
       <div class="theme" role="group" aria-label="Theme">
         <button type="button" data-theme="light" aria-pressed="false">Light</button>
         <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
@@ -189,77 +199,16 @@ table.hist{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
 
 <main class="wrap">
   <section class="tiles" aria-label="Headline results">
-    <div class="tile primary" id="tilePublic"></div>
+    <div class="tile" id="tilePublic"></div>
     <div class="tile" id="tileHeldout"></div>
     <div class="tile" id="tileDemo"></div>
-    <div class="tile" id="tilePlaybook"></div>
+    <div class="tile" id="tileMoves"></div>
   </section>
 
-  <section class="panel" id="secTimeline" aria-labelledby="timeline-title">
-    <div class="section-head">
-      <h2 id="timeline-title">How the score moved</h2>
-      <span class="note">official verifier only · one trial per task unless stated</span>
-    </div>
-    <div class="steps" id="steps" hidden></div>
-    <div class="table-wrap"><table class="hist" id="history" aria-label="Official public sweeps"></table></div>
-  </section>
-
-  <section class="panel" aria-labelledby="chores-title">
-    <div class="section-head">
-      <h2 id="chores-title">Public chores, latest official sweep</h2>
-      <span class="note" id="choresNote">—</span>
-    </div>
-    <ul class="chores" id="chores"></ul>
-  </section>
-
-  <section class="panel" id="secHeldChores" aria-labelledby="held-title" hidden>
-    <div class="section-head">
-      <h2 id="held-title">Held-out chores</h2>
-      <span class="note" id="heldNote">—</span>
-    </div>
-    <ul class="chores" id="heldChores"></ul>
-  </section>
-
-  <section class="panel" aria-labelledby="demo-title">
-    <div class="section-head">
-      <h2 id="demo-title">Specialist demo: cancel the dog-food subscription</h2>
-      <span class="note" id="demoNote">—</span>
-    </div>
-    <div class="demo-grid" id="demo"></div>
-  </section>
-
-  <div class="cols" id="secRules" hidden>
-    <section class="panel" aria-labelledby="guard-title">
-      <div class="section-head">
-        <h2 id="guard-title">Guardrails</h2>
-        <span class="note">enforced in code, not in the prompt</span>
-      </div>
-      <ul class="items" id="guardrails"></ul>
-    </section>
-    <section class="panel" aria-labelledby="switch-title">
-      <div class="section-head">
-        <h2 id="switch-title">Strategy switches</h2>
-        <span class="note" id="switchNote">—</span>
-      </div>
-      <ul class="items" id="switches"></ul>
-    </section>
-  </div>
-
-  <section class="panel" id="secLessons" aria-labelledby="lessons-title" hidden>
-    <div class="section-head">
-      <h2 id="lessons-title">Lessons in use</h2>
-      <span class="note" id="lessonsNote">—</span>
-    </div>
-    <ol class="items" id="lessons"></ol>
-  </section>
-
-  <section class="panel" aria-labelledby="changes-title">
-    <div class="section-head">
-      <h2 id="changes-title">Changes Tabby tried on itself</h2>
-      <span class="note" id="changesNote">—</span>
-    </div>
-    <ol class="items" id="changes"></ol>
-  </section>
+  <section class="panel" id="secDemo" hidden></section>
+  <section class="panel" id="secPublic"></section>
+  <section class="panel" id="secHeld" hidden></section>
+  <section class="panel" id="secMore" aria-label="Details"></section>
 </main>
 
 <script>
@@ -273,9 +222,8 @@ const timeHM = (value) => {
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hour12: false});
 };
-const src = (file, prefix) => file ? `<span class="src" title="${esc(file)}">${esc(prefix || "")}${esc(file)}</span>` : "";
 const short = (id) => id ? String(id).slice(0, 8) : "";
-const trials = (n) => n == null ? "" : n === 1 ? "1 trial per task" : `${n} trials per task`;
+const human = (task) => { const t = String(task || "").replace(/[-_]+/g, " "); return t.charAt(0).toUpperCase() + t.slice(1); };
 
 const THEME_KEY = "kai-dashboard-theme";
 const systemTheme = () => (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
@@ -301,256 +249,276 @@ let lastGenerated = null;
 let lastOk = null;
 let fetchFailed = false;
 
-function sweepFacts(sweep) {
-  const bits = [];
-  if (sweep.trials_per_task != null) bits.push(trials(sweep.trials_per_task));
-  bits.push(`${sweep.setup_excluded} setup failure${sweep.setup_excluded === 1 ? "" : "s"} excluded`);
-  if (sweep.graded !== sweep.tasks) bits.push(`${sweep.graded} of ${sweep.tasks} tasks graded`);
-  bits.push(`started ${timeHM(sweep.started)}`);
-  return bits.join(" · ");
+// Sections are rebuilt only when their data changed, so an open row or a
+// playing video survives the 10-second refresh.
+const painted = {};
+function paint(id, key, html) {
+  const text = JSON.stringify(key);
+  if (painted[id] === text) return false;
+  painted[id] = text;
+  $(id).innerHTML = html();
+  return true;
 }
 
 function renderTiles(data) {
   const pub = data.public || {};
   const head = pub.headline;
-  if (head) {
-    const before = pub.before;
-    $("tilePublic").innerHTML =
-      `<span class="lbl">Public chores · official verifier</span>`
-      + `<span class="big ${head.trusted === head.graded ? "ok" : ""}">${head.trusted}/${head.graded}<small>trusted completion</small></span>`
-      + (before ? `<span class="sub">Before the latest lessons: <b class="num">${before.trusted}/${before.graded}</b></span>` : "")
-      + `<span class="note">${esc(sweepFacts(head))}</span>`
-      + src(head.file) + (before ? src(before.file, "before: ") : "");
-  } else {
-    $("tilePublic").innerHTML = `<span class="lbl">Public chores · official verifier</span><span class="big pend">not run</span><span class="src">artifacts/graded-sweep*.json</span>`;
-  }
+  const before = pub.before;
+  paint("tilePublic", [head, before], () => head
+    ? `<span class="lbl">Public chores</span>`
+      + `<span class="big ${head.trusted === head.graded ? "ok" : ""}" title="${esc(head.file)}">${head.trusted}/${head.graded}</span>`
+      + (before ? `<span class="sub" title="${esc(before.file)}">was <b>${before.trusted}/${before.graded}</b></span>` : "")
+    : `<span class="lbl">Public chores</span><span class="big pend">—</span><span class="sub">not run</span>`);
 
   const held = data.heldout || {};
-  if (held.sweep) {
-    const s = held.sweep;
-    $("tileHeldout").innerHTML =
-      `<span class="lbl">Held-out chores · official verifier</span>`
-      + `<span class="big">${s.trusted}/${s.graded}<small>trusted</small></span>`
-      + `<span class="note">${esc(sweepFacts(s))} · never mixed into the public score</span>` + src(s.file);
-  } else {
-    $("tileHeldout").innerHTML =
-      `<span class="lbl">Held-out chores · official verifier</span>`
-      + `<span class="big pend">pending</span>`
-      + `<span class="sub">${held.unlock ? `Tasks unlock at <b class="num">${esc(held.unlock)}</b>` : "Not run yet"}</span>`
-      + `<span class="note">Shown here as soon as the file exists; never mixed into the public score.</span>`
-      + src(held.expected_file, "waiting for ");
-  }
+  paint("tileHeldout", held, () => held.sweep
+    ? `<span class="lbl">Held-out chores</span>`
+      + `<span class="big ${held.sweep.trusted === held.sweep.graded ? "ok" : ""}" title="${esc(held.sweep.file)}">${held.sweep.trusted}/${held.sweep.graded}</span>`
+      + `<span class="sub">run ${timeHM(held.sweep.started)}</span>`
+    : `<span class="lbl">Held-out chores</span><span class="big pend" title="waiting for ${esc(held.expected_file)}">pending</span>`
+      + `<span class="sub">${held.unlock ? `unlocks <b>${esc(held.unlock)}</b>` : "not run"}</span>`);
 
   const demo = data.demo || {};
   const latest = demo.latest;
-  if (latest) {
+  paint("tileDemo", [latest, demo.passed_runs, demo.total_runs], () => {
+    if (!latest) return `<span class="lbl">Demo</span><span class="big pend">—</span><span class="sub">not run</span>`;
     const ok = latest.passed === true;
-    const last = demo.last_pass;
-    $("tileDemo").innerHTML =
-      `<span class="lbl">Specialist demo · latest make demo</span>`
-      + `<span class="big ${ok ? "ok" : "bad"}">${ok ? "Passed" : "Not passed"}</span>`
-      + `<span class="sub">Run <b class="mono">${esc(latest.run_id)}</b> at ${timeHM(latest.at)}`
-      + (ok && latest.confirmation ? ` · <b class="mono">${esc(latest.confirmation)}</b> · ${money(latest.spend_cents)} spent` : "") + `</span>`
-      + `<span class="note">${demo.passed_runs} of ${demo.total_runs} demo runs on disk passed`
-      + (!ok && last ? ` · last pass ${esc(last.run_id)} (${esc(last.confirmation || "no confirmation")})` : "") + `</span>`
-      + src(latest.dir + "/summary.json");
-  } else {
-    $("tileDemo").innerHTML = `<span class="lbl">Specialist demo · latest make demo</span><span class="big pend">not run</span><span class="src">artifacts/demo/</span>`;
-  }
+    return `<span class="lbl">Demo · ${timeHM(latest.at)}</span>`
+      + `<span class="big ${ok ? "ok" : "bad"}" title="${esc(latest.dir)}/summary.json">${ok ? "Passed" : "Failed"}</span>`
+      + `<span class="sub">${ok && latest.confirmation ? `<b class="mono">${esc(latest.confirmation)}</b> · ${money(latest.spend_cents)} spent` : `${demo.passed_runs}/${demo.total_runs} runs passed`}</span>`;
+  });
 
-  const playbook = data.playbook;
-  if (playbook) {
-    $("tilePlaybook").innerHTML =
-      `<span class="lbl">Playbook in use</span>`
-      + `<span class="big">${playbook.lessons}<small>lesson${playbook.lessons === 1 ? "" : "s"}</small></span>`
-      + `<span class="sub"><b class="num">${playbook.switches_on}</b> of ${playbook.switches} strategy switches on</span>`
-      + `<span class="note">${playbook.reverted} change${playbook.reverted === 1 ? "" : "s"} reverted after a full sweep</span>`
-      + src(playbook.file);
-  } else {
-    const changes = data.changes || [];
-    const kept = changes.filter((c) => c.outcome === "kept").length;
-    $("tilePlaybook").innerHTML =
-      `<span class="lbl">Self-improvement</span>`
-      + `<span class="big">${changes.length}<small>changes tried</small></span>`
-      + `<span class="sub"><b class="num">${kept}</b> kept · <b class="num">${changes.length - kept}</b> rejected or reverted</span>`
-      + src("artifacts/improve.json");
-  }
-}
-
-function renderTimeline(data) {
   const steps = data.timeline || [];
-  $("steps").hidden = !steps.length;
-  $("steps").innerHTML = steps.map((step) => {
-    const down = step.after < step.before;
-    return `<div class="step"><span class="lbl">${esc(step.label)}</span>`
-      + `<div class="move"><span class="from">${step.before}</span><span class="arrow">→</span><span class="to"${down ? ' style="color:var(--bad)"' : ""}>${step.after}</span><small>of ${step.of}</small></div>`
-      + `<p>${esc(step.note || "")}</p>`
-      + (step.sources || []).map((file) => src(file)).join("<br>") + `</div>`;
-  }).join("");
-
-  const history = (data.public || {}).history || [];
-  const roles = {
-    current: ["ok", "Current score"],
-    before: ["", "Previous score"],
-    earlier: ["", "Earlier score"],
-    rejected: ["bad", "Candidate check · reverted"],
-    invalid: ["amb", "Invalid · not counted"],
-  };
-  if (!history.length) {
-    $("history").innerHTML = `<tbody><tr><td class="empty">No official sweep on disk yet.</td></tr></tbody>`;
-    return;
-  }
-  $("history").innerHTML =
-    `<thead><tr><th>Started</th><th>Trusted</th><th>Role</th><th>What it tested</th><th>File</th></tr></thead><tbody>`
-    + history.map((row) => {
-      const [kind, label] = roles[row.role] || ["", row.role];
-      const what = row.role === "invalid"
-        ? `Excluded: ${row.invalid_reason || "invalid run"}`
-        : row.decision ? `${row.change_id}: ${row.decision}` : "Promoted playbook at the time";
-      return `<tr><td class="num">${timeHM(row.started)}</td>`
-        + `<td class="n">${row.trusted == null ? "—" : `${row.trusted}/${row.graded}`}</td>`
-        + `<td><span class="pill ${kind}">${esc(label)}</span></td>`
-        + `<td>${esc(what)}</td><td>${src(row.file)}</td></tr>`;
-    }).join("") + `</tbody>`;
+  paint("tileMoves", steps, () => `<span class="lbl">Score moved</span><div class="moves">`
+    + (steps.length ? steps.map((step) =>
+      `<span class="mv" title="${esc(`of ${step.of} · ${step.note || ""} ${(step.sources || []).join(" · ")}`)}"><b>${step.before}<i>→</i><span class="to ${step.after < step.before ? "down" : ""}">${step.after}</span></b>${esc(step.label)}</span>`).join("")
+      : `<span class="sub">no before/after yet</span>`) + `</div>`);
 }
 
-function choreMarkup(row, showBefore) {
-  const status = `<span class="pill ${row.ok ? "ok" : "bad"}">${row.ok ? "✓ Pass" : "✗ Fail"}</span>`;
-  let was = "";
-  if (showBefore && row.before_ok != null) {
-    was = row.before_ok === row.ok
-      ? `<span class="was">was ${row.before_ok ? "pass" : "fail"}</span>`
-      : `<span class="was ${row.ok ? "fixed" : ""}" title="${esc((row.before_failed_checks || []).join(", "))}">was ${row.before_ok ? "pass" : "fail"}${row.ok && (row.before_failed_checks || []).length ? ": " + esc(row.before_failed_checks.join(", ")) : ""}</span>`;
-  }
+// ---- chore rows with an in-page carousel --------------------------------
+
+const mediaStore = {};
+
+function rowMarkup(key, row) {
+  const media = row.media || [];
+  mediaStore[key] = media;
+  const images = media.map((m, i) => [m, i]).filter(([m]) => m.kind === "image");
+  const video = media.findIndex((m) => m.kind === "video");
+  const thumbs = (video >= 0 ? `<button type="button" class="thumb video" data-i="${video}" title="${esc(media[video].name)}" aria-label="${esc(media[video].name)}">▶</button>` : "")
+    + images.slice(0, 6).map(([m, i]) => `<button type="button" class="thumb" data-i="${i}" title="${esc(m.name)}"><img src="${esc(m.url)}" alt="${esc(m.name)}" loading="lazy"></button>`).join("");
+  const notte = row.notte_session
+    ? `<a class="chip notte" href="${esc(row.notte_url)}" target="_blank" rel="noreferrer" title="Notte session ${esc(row.notte_session)} · opens the Notte Console (your login)">Notte</a>` : "";
   const trace = row.trace_id
-    ? (row.trace_url
-        ? `<a href="${esc(row.trace_url)}" target="_blank" rel="noreferrer">${esc(row.trace_id)}</a>`
-        : esc(row.trace_id))
-    : "none";
-  const failed = !row.ok && (row.failed_checks || []).length ? ` · failed: ${esc(row.failed_checks.join(", "))}` : "";
-  return `<li class="chore"><span class="task">${esc(row.task)}</span>${was || "<span></span>"}${status}`
-    + `<span class="src ids" title="${esc(row.grade_json || "")}">TraceRoot ${trace}`
-    + (row.notte_session ? ` · Notte ${esc(short(row.notte_session))}` : "") + ` · graded ${timeHM(row.at)}${failed}</span></li>`;
+    ? (row.trace_url ? `<a class="chip trace" href="${esc(row.trace_url)}" target="_blank" rel="noreferrer" title="TraceRoot run ${esc(row.trace_id)}">Trace</a>`
+        : `<span class="chip trace" title="TraceRoot run ${esc(row.trace_id)}">Trace</span>`) : "";
+  const failed = (row.failed_checks || []).length ? `<span class="bad">failed: ${esc(row.failed_checks.join(", "))}</span> · ` : "";
+  const meta = [
+    row.notte_session ? `Notte session ${esc(row.notte_session)}` : "",
+    row.function_run_id ? `Notte Function run ${esc(row.function_run_id)}` : "",
+    row.trace_id ? `TraceRoot ${esc(row.trace_id)}` : "",
+    row.at ? `graded ${timeHM(row.at)}` : "",
+  ].filter(Boolean).join(" · ");
+  return `<details class="row" data-key="${esc(key)}"><summary>`
+    + `<span class="dot ${row.ok ? "" : "bad"}" role="img" aria-label="${row.ok ? "passed" : "failed"}"></span>`
+    + `<span class="name" title="${esc(row.task)}">${esc(row.title || human(row.task))}</span>`
+    + `<span class="thumbs">${thumbs}</span>`
+    + (row.tag ? `<span class="pill ${row.tag_kind || ""} tag" title="${esc(row.tag_title || "")}">${esc(row.tag)}</span>` : "")
+    + `<span class="links">${notte}${trace}</span><span class="chev" aria-hidden="true">›</span></summary>`
+    + `<div class="row-body">${media.length ? `<div class="car" tabindex="0"></div>` : ""}`
+    + `<div class="meta" title="${esc(row.grade_json || row.dir || "")}">${failed}${meta}</div>${row.extra || ""}</div></details>`;
+}
+
+let activeCar = null;
+
+function mountCarousel(car, media, start) {
+  let index = Math.min(Math.max(start || 0, 0), media.length - 1);
+  car.innerHTML = `<div class="stage"><div class="view" style="display:contents"></div>`
+    + (media.length > 1 ? `<button type="button" class="nav prev" aria-label="Previous">‹</button><button type="button" class="nav next" aria-label="Next">›</button>` : "")
+    + `<button type="button" class="tool zoom" aria-label="Enlarge" title="Enlarge">⤢</button></div>`
+    + `<div class="film">` + media.map((m, i) => m.kind === "video"
+        ? `<button type="button" class="thumb video" data-i="${i}" title="${esc(m.name)}">▶</button>`
+        : `<button type="button" class="thumb" data-i="${i}" title="${esc(m.name)}"><img src="${esc(m.url)}" alt="${esc(m.name)}" loading="lazy"></button>`).join("") + `<span class="cap"></span></div>`;
+  const view = car.querySelector(".view");
+  const show = (next) => {
+    index = (next + media.length) % media.length;
+    const item = media[index];
+    view.innerHTML = item.kind === "video"
+      ? `<video src="${esc(item.url)}" controls playsinline preload="metadata" title="${esc(item.file)}"></video>`
+      : `<img src="${esc(item.url)}" alt="${esc(item.name)}" title="${esc(item.file)}">`;
+    car.querySelector(".cap").textContent = `${index + 1}/${media.length} · ${item.name}`;
+    car.querySelectorAll(".film .thumb").forEach((t) => t.setAttribute("aria-current", String(Number(t.dataset.i) === index)));
+  };
+  const zoom = (on) => {
+    car.classList.toggle("zoomed", on);
+    car.querySelector(".zoom").textContent = on ? "×" : "⤢";
+    car.querySelector(".zoom").setAttribute("aria-label", on ? "Close" : "Enlarge");
+  };
+  car.api = {step: (d) => show(index + d), show, zoom, zoomed: () => car.classList.contains("zoomed")};
+  car.addEventListener("click", (event) => {
+    activeCar = car;
+    const thumb = event.target.closest(".film .thumb");
+    if (thumb) return show(Number(thumb.dataset.i));
+    if (event.target.closest(".prev")) return show(index - 1);
+    if (event.target.closest(".next")) return show(index + 1);
+    if (event.target.closest(".zoom")) return zoom(!car.api.zoomed());
+    if (event.target.tagName === "IMG" && event.target.closest(".stage")) return zoom(!car.api.zoomed());
+    if (car.api.zoomed() && (event.target === car || event.target.classList.contains("stage"))) return zoom(false);
+  });
+  show(index);
+}
+
+function openRow(details, start) {
+  const car = details.querySelector(".car");
+  if (!car) return;
+  if (!car.api) mountCarousel(car, mediaStore[details.dataset.key] || [], start);
+  else if (start != null) car.api.show(start);
+  activeCar = car;
+}
+
+document.addEventListener("toggle", (event) => {
+  const details = event.target;
+  if (!(details.matches && details.matches("details.row"))) return;
+  const car = details.querySelector(".car");
+  if (details.open) openRow(details, details._start);
+  else if (car && car.api) { car.querySelectorAll("video").forEach((v) => v.pause()); if (activeCar === car) activeCar = null; }
+  details._start = null;
+}, true);
+
+document.addEventListener("click", (event) => {
+  const thumb = event.target.closest("summary .thumb");
+  if (!thumb) return;
+  const details = thumb.closest("details.row");
+  const start = Number(thumb.dataset.i);
+  event.preventDefault();
+  if (details.open) openRow(details, start);
+  else { details._start = start; details.open = true; }
+});
+
+document.addEventListener("keydown", (event) => {
+  if (!activeCar || !activeCar.isConnected || !activeCar.api) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(event.target.tagName)) return;
+  if (event.key === "ArrowLeft") { activeCar.api.step(-1); event.preventDefault(); }
+  else if (event.key === "ArrowRight") { activeCar.api.step(1); event.preventDefault(); }
+  else if (event.key === "Escape") {
+    if (activeCar.api.zoomed()) activeCar.api.zoom(false);
+    else { const details = activeCar.closest("details.row"); if (details) details.open = false; }
+  }
+});
+
+function groupMarkup(title, count, rows, prefix) {
+  return `<div class="group-head"><h2>${esc(title)}</h2><span class="count">${esc(count)}</span></div>`
+    + `<div class="rows">${rows.map((row, i) => rowMarkup(`${prefix}:${row.task}:${i}`, row)).join("")}</div>`;
 }
 
 function renderChores(data) {
   const pub = data.public || {};
-  const rows = pub.chores || [];
   const head = pub.headline;
-  $("choresNote").innerHTML = head ? `${esc(trials(head.trials_per_task))} · hover a row id for its grade.json · ${src(head.file)}` : "not run";
-  $("chores").innerHTML = rows.length ? rows.map((row) => choreMarkup(row, true)).join("") : `<li class="empty">No official sweep on disk yet.</li>`;
+  const rows = (pub.chores || []).map((row) => Object.assign({}, row, row.before_ok === false && row.ok
+    ? {tag: "fixed", tag_kind: "ok", tag_title: "failed before: " + (row.before_failed_checks || []).join(", ")}
+    : row.before_ok === true && !row.ok ? {tag: "regressed", tag_kind: "bad"} : {}));
+  paint("secPublic", [head, rows], () => rows.length
+    ? groupMarkup("Public chores", `${head.trusted}/${head.graded}`, rows, "public")
+    : `<div class="group-head"><h2>Public chores</h2><span class="count">not run</span></div>`);
 
   const held = data.heldout || {};
-  $("secHeldChores").hidden = !(held.chores || []).length;
-  if (held.sweep) {
-    $("heldNote").innerHTML = `${esc(trials(held.sweep.trials_per_task))} · ${src(held.sweep.file)}`;
-    $("heldChores").innerHTML = held.chores.map((row) => choreMarkup(row, false)).join("");
+  const heldRows = held.chores || [];
+  $("secHeld").hidden = !heldRows.length;
+  if (heldRows.length) {
+    paint("secHeld", [held.sweep, heldRows], () => groupMarkup("Held-out", `${held.sweep.trusted}/${held.sweep.graded}`, heldRows, "held"));
+  }
+
+  const demo = data.demo || {};
+  const run = demo.last_pass || demo.latest;
+  $("secDemo").hidden = !run;
+  if (run) {
+    paint("secDemo", [run, demo.media, demo.runs, demo.function], () => {
+      const dots = (demo.runs || []).map((r) =>
+        `<span class="dot ${r.passed ? "" : "bad"}" title="${esc(r.run_id)} · ${r.passed ? "passed" : "failed"}${r.confirmation ? " · " + esc(r.confirmation) : ""}"></span>`).join("");
+      const row = Object.assign({}, run, {
+        ok: run.passed === true,
+        title: human(run.task),
+        tag: run.confirmation ? `${run.confirmation} · ${money(run.spend_cents)}` : null,
+        tag_kind: "ok",
+        tag_title: "confirmation · spend",
+        media: demo.media || [],
+        extra: `<div class="meta" style="display:flex;gap:4px;align-items:center;flex-wrap:wrap" title="every demo run on disk">runs ${dots}</div>`,
+      });
+      return groupMarkup("Specialist demo", `${demo.passed_runs}/${demo.total_runs} runs`, [row], "demo");
+    });
   }
 }
 
-function runCard(run, title) {
-  if (!run) return `<div class="run"><span class="lbl">${esc(title)}</span><div class="empty">none on disk</div></div>`;
-  const ok = run.passed === true;
-  const rows = [
-    ["Official grade", `trusted completion ${run.trusted_completion ?? "—"}` + ((run.failed_checks || []).length ? ` · failed: ${run.failed_checks.join(", ")}` : "")],
-    ["Worker state", run.worker_state || "—"],
-    ["Confirmation", run.confirmation || "none"],
-    ["Spend", money(run.spend_cents)],
-    ["Cancelled via", run.cancelled_via || "—"],
-    ["Notte Function run", run.function_run_status ? `${run.function_run_status} (${short(run.function_run_id)})` : "—"],
-    ["Account", run.account_after || run.account_before || "—"],
-    ["TraceRoot run", run.trace_id || "—"],
-    ["Job", run.job || "—"],
-  ];
-  return `<div class="run ${ok ? "pass" : "fail"}"><div class="run-head"><span class="lbl">${esc(title)} · ${esc(run.run_id)} · ${timeHM(run.at)}</span>`
-    + `<span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Passed" : "✗ Not passed"}</span></div>`
-    + `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="${/run|Job|Confirmation/.test(k) ? "mono" : ""}">${esc(v)}</dd>`).join("")}</dl>`
-    + (run.worker_summary ? `<p>${esc(run.worker_summary)}</p>` : "")
-    + src(run.dir + "/summary.json") + `</div>`;
-}
+// ---- collapsed detail sections -----------------------------------------
 
-function renderDemo(data) {
-  const demo = data.demo || {};
-  $("demoNote").textContent = demo.total_runs
-    ? `make demo · purpose-built cancel worker + Notte Function · ${demo.passed_runs} of ${demo.total_runs} runs on disk passed`
-    : "make demo has not been run";
-  const latest = demo.latest;
-  const last = demo.last_pass;
-  const same = latest && last && latest.run_id === last.run_id;
-  const fn = demo.function;
-  const shots = (demo.shots || []).map((shot) =>
-    `<a class="shot" href="${esc(shot.url)}" target="_blank" rel="noreferrer" title="${esc(shot.file)}">`
-    + `<img src="${esc(shot.url)}" alt="${esc(shot.name)}" loading="lazy"><span class="cap">${esc(shot.name)}<br>${src(shot.file)}</span></a>`).join("");
-  const dots = (demo.runs || []).map((run) =>
-    `<span class="dot ${run.passed ? "" : "fail"}" title="${esc(run.run_id)}: ${run.passed ? "passed" : "not passed"}${run.confirmation ? " · " + esc(run.confirmation) : ""}">${run.passed ? "✓" : "✗"} ${esc(run.run_id)}</span>`).join("");
-  $("demo").innerHTML =
-    runCard(latest, "Latest run")
-    + (same ? "" : runCard(last, "Last passing run"))
-    + `<div class="shots-col"${same ? ' style="grid-column:span 2"' : ""}><span class="lbl">Evidence on disk · source file under each image</span>`
-    + `<div class="shots" style="margin-top:6px">${shots || '<div class="empty">No screenshots on disk.</div>'}</div>`
-    + (fn ? `<div class="note" style="margin-top:8px">Notte Function <b>${esc(fn.name || "")}</b> <span class="mono">${esc(fn.function_id || "")}</span> ${esc(fn.version || "")}<br>${src(fn.file)}</div>` : "")
-    + `<div class="lbl" style="margin-top:10px">Every demo run on disk</div><div class="dots">${dots}</div></div>`;
+function delta(check) {
+  if (!check || check.before == null || check.after == null) return "";
+  const dir = check.after > check.before ? "up" : check.after < check.before ? "down" : "";
+  const scope = check.scope === "local" ? "local " : "";
+  return `<span class="n" title="${esc((check.scope || "") + " · " + (check.source || ""))}">${scope}<span class="${dir}">${check.before}→${check.after}</span>${check.of ? "/" + check.of : ""}</span>`;
 }
-
-function checkMarkup(check) {
-  const scope = check.scope === "full" ? `Full public sweep`
-    : check.scope === "local" ? `Local, iteration only`
-    : `Targeted check on ${check.of} chore${check.of === 1 ? "" : "s"}`;
-  const dir = check.after > check.before ? "up" : check.after < check.before ? "down" : "flat";
-  const extra = (check.regressed_tasks || []).length ? ` · regressed: ${check.regressed_tasks.join(", ")}` : "";
-  return `<span class="c">${esc(scope)}: <b class="${dir}">${check.before} → ${check.after}</b> of ${check.of ?? "—"}${esc(extra)} ${src(check.source)}</span>`;
-}
-
-const OUTCOMES = {
-  "kept": ["ok", "Kept"],
-  "rejected": ["bad", "Rejected"],
-  "reverted": ["bad", "Reverted after full sweep"],
-  "rejected-then-kept": ["amb", "Rejected alone · kept later in a set"],
-  "dropped": ["bad", "Dropped"],
+const fullCheck = (check) => {
+  const scope = check.scope === "full" ? "Full sweep" : check.scope === "local" ? "Local only, not official" : `Targeted, ${check.of} chores`;
+  const lost = (check.regressed_tasks || []).length ? ` · regressed: ${check.regressed_tasks.join(", ")}` : "";
+  return `<span class="f">${esc(scope)}: ${check.before} → ${check.after} of ${check.of ?? "—"}${esc(lost)} · ${esc(check.source || "")}</span>`;
 };
+const clause = (text) => { const first = String(text || "").split(/[,;:.(]/)[0].trim().split(/\s+/); return first.slice(0, 8).join(" ") + (first.length > 8 ? "…" : ""); };
+const line = (summary, body) => `<details class="line"><summary>${summary}<span class="chev" aria-hidden="true">›</span></summary><div class="full">${body}</div></details>`;
+const more = (title, count, lines) => lines.length
+  ? `<details class="more"><summary><span class="chev" aria-hidden="true">›</span>${esc(title)}<span class="count">${esc(count)}</span></summary><div class="lines">${lines.join("")}</div></details>` : "";
+const best = (checks) => (checks || []).find((c) => c.scope === "full") || (checks || [])[(checks || []).length - 1];
 
-function changeMarkup(change) {
-  const [kind, label] = OUTCOMES[change.outcome] || ["", change.outcome || "—"];
-  const members = (change.members || []).length ? `<div class="why">Set of ${change.members.length}: ${esc(change.members.join(", "))}</div>` : "";
-  const why = change.decision ? `<div class="why">${esc(change.decision)}</div>` : "";
-  const later = change.kept_in ? `<div class="why">Later kept as part of ${esc(change.kept_in)} ${src(change.kept_source)}</div>` : "";
-  return `<li class="item"><div class="item-head"><code>${esc(change.id)}</code><span class="pill ${kind} right">${esc(label)}</span></div>`
-    + `<p>${esc(change.what || "")}</p>${members}`
-    + `<div class="checks">${(change.checks || []).map(checkMarkup).join("")}</div>${why}${later}</li>`;
+const ROLES = {current: ["ok", "current"], before: ["", "previous"], earlier: ["", "earlier"], rejected: ["bad", "reverted"], invalid: ["amb", "invalid"]};
+const OUTCOMES = {"kept": ["ok", "kept"], "rejected": ["bad", "rejected"], "reverted": ["bad", "reverted"], "rejected-then-kept": ["amb", "kept later"], "dropped": ["bad", "dropped"]};
+
+const outcomeKind = (text) => /kept/i.test(text || "") ? "amb" : "bad";
+function triedMarkup(tried) {
+  const groups = [];
+  tried.items.forEach((item) => {
+    let group = groups.find((g) => g.name === item.group);
+    if (!group) groups.push(group = {name: item.group, items: []});
+    group.items.push(item);
+  });
+  const body = groups.map((group) => `<div class="lbl grp">${esc(group.name)}</div>` + group.items.map((item) =>
+    `<div class="tline" title="${esc((item.sources || []).join(" · "))}"><span class="t">${esc(item.title)}</span>`
+    + (item.scope === "local" ? `<span class="pill local" title="local iteration run, not official evidence">local</span>` : "")
+    + `<span class="r">${esc(item.result || "")}</span><span class="pill ${outcomeKind(item.outcome)}">${esc(item.outcome || "—")}</span></div>`).join("")).join("");
+  return `<details class="more"><summary title="${esc(tried.file)}"><span class="chev" aria-hidden="true">›</span>Considered<span class="count">${tried.items.length} tried, not promoted</span></summary><div class="lines">${body}</div></details>`;
 }
 
-function renderChanges(data) {
-  const considered = data.considered;
-  const rows = considered || data.changes || [];
-  $("changes-title").textContent = considered ? "Considered and not promoted" : "Changes Tabby tried on itself";
-  $("changesNote").textContent = considered
-    ? "each change is checked by the official verifier before and after; any regression fails the gate"
-    : "what the change was · official before → after · kept, rejected or reverted";
-  $("changes").innerHTML = rows.length ? rows.map(changeMarkup).join("") : `<li class="empty">Nothing recorded in artifacts/improve.json yet.</li>`;
-}
-
-function renderRules(data) {
+function renderMore(data) {
+  const history = (data.public || {}).history || [];
   const guardrails = data.guardrails || [];
   const switches = data.switches || [];
-  $("secRules").hidden = !(guardrails.length || switches.length);
-  $("guardrails").innerHTML = guardrails.map((g) =>
-    `<li class="item"><div class="item-head"><strong>${esc(g.title)}</strong>${g.in_source ? "" : '<span class="pill amb right">enforcing code not found — check</span>'}</div><p>${esc(g.text)}</p>${src(g.file)}</li>`).join("");
-  $("switchNote").textContent = switches.length ? `${switches.filter((s) => s.on).length} of ${switches.length} on` : "—";
-  $("switches").innerHTML = switches.map((s) =>
-    `<li class="item"><div class="item-head"><code>${esc(s.id)}</code><span class="pill ${s.on ? "ok" : ""} right">${s.on ? "On" : "Off"}</span></div>`
-    + `<p>${esc(s.text || "")}</p><div class="checks">${(s.checks || []).map(checkMarkup).join("")}</div>${src(s.file)}</li>`).join("");
-
   const lessons = data.lessons || [];
-  $("secLessons").hidden = !lessons.length;
-  $("lessonsNote").innerHTML = lessons.length ? `${lessons.length} standing instructions added to the agent's prompt · ${src("src/personal_agent/playbook.json")}` : "";
-  $("lessons").innerHTML = lessons.map((lesson) =>
-    `<li class="item"><div class="item-head"><code>${esc(lesson.id || "unlabelled")}</code>`
-    + `<span class="note">${lesson.at ? "promoted " + timeHM(lesson.at) : ""}</span><span class="pill ok right">In use</span></div>`
-    + `<p>${esc(lesson.text)}</p>`
-    + (lesson.source ? `<div class="why">Where it came from: ${esc(lesson.source)}</div>` : "")
-    + `<div class="checks">${(lesson.checks || []).map(checkMarkup).join("")}</div>`
-    + (lesson.local_notes || []).map((note) => `<div class="why">Selected on: ${esc(note)}</div>`).join("") + `</li>`).join("")
-    + (lessons.find((l) => l.caveat) ? `<li class="item"><div class="why">${esc(lessons.find((l) => l.caveat).caveat)}</div></li>` : "");
+  const considered = data.considered || [];
+  const tried = data.tried && (data.tried.items || []).length ? data.tried : null;
+  paint("secMore", [history, guardrails, switches, lessons, considered, tried], () => {
+    const out = [
+      more("Sweep history", history.length, history.map((row) => {
+        const [kind, label] = ROLES[row.role] || ["", row.role];
+        return line(`<span class="n">${timeHM(row.started)}</span><span class="n">${row.trusted == null ? "—" : `${row.trusted}/${row.graded}`}</span>`
+          + `<span class="t">${row.change_id ? `<code>${esc(row.change_id)}</code>` : ""}</span><span class="pill ${kind}">${esc(label)}</span>`,
+          `<p>${esc(row.role === "invalid" ? `Not counted: ${row.invalid_reason || "invalid run"}.` : row.decision || "Playbook as promoted at the time.")}</p><span class="f">${esc(row.file)}</span>`);
+      })),
+      more("Guardrails", `${guardrails.filter((g) => g.in_source).length}/${guardrails.length} in code`, guardrails.map((g) =>
+        line(`<span class="dot ${g.in_source ? "" : "bad"}"></span><span class="t">${esc(g.title)}</span>`, `<p>${esc(g.text)}</p><span class="f">${esc(g.file)}</span>`))),
+      more("Strategy switches", `${switches.filter((s) => s.on).length}/${switches.length} on`, switches.map((s) =>
+        line(`<span class="t"><code>${esc(s.id)}</code></span>${delta(best(s.checks))}<span class="pill ${s.on ? "ok" : ""}">${s.on ? "on" : "off"}</span>`,
+          `<p>${esc(s.text || "")}</p>${(s.checks || []).map(fullCheck).join("")}<span class="f">${esc(s.file)}</span>`))),
+      more("Lessons in use", lessons.length, lessons.map((l) =>
+        line(`<span class="t">${esc(clause(l.text))}</span>${delta(best(l.checks))}`,
+          `<p>${esc(l.text)}</p>${l.id ? `<span class="f">${esc(l.id)}${l.at ? " · promoted " + timeHM(l.at) : ""}</span>` : ""}`
+          + (l.source ? `<span class="f">${esc(l.source)}</span>` : "") + (l.checks || []).map(fullCheck).join("")
+          + (l.local_notes || []).map((n) => `<span class="f">${esc(n)}</span>`).join("") + (l.caveat ? `<span class="f">${esc(l.caveat)}</span>` : "")))),
+      tried ? triedMarkup(tried) : more("Not promoted", considered.length, considered.map((c) => {
+        const [kind, label] = OUTCOMES[c.outcome] || ["", c.outcome || "—"];
+        return line(`<span class="t"><code>${esc(c.id)}</code></span>${delta(best(c.checks))}<span class="pill ${kind}">${esc(label)}</span>`,
+          `<p>${esc(c.what || "")}</p>${c.decision ? `<p>${esc(c.decision)}</p>` : ""}${(c.checks || []).map(fullCheck).join("")}`
+          + (c.kept_in ? `<span class="f">later kept in ${esc(c.kept_in)} · ${esc(c.kept_source || "")}</span>` : ""));
+      })),
+    ].join("");
+    return out || `<div class="empty">Nothing on disk yet.</div>`;
+  });
 }
 
 function render(data) {
@@ -558,11 +526,8 @@ function render(data) {
   lastOk = Date.now();
   lastGenerated = data.generated_at ? new Date(data.generated_at) : null;
   renderTiles(data);
-  renderTimeline(data);
   renderChores(data);
-  renderDemo(data);
-  renderRules(data);
-  renderChanges(data);
+  renderMore(data);
   updateFreshness();
 }
 
@@ -580,7 +545,7 @@ function updateFreshness() {
   }
   const age = Math.max(0, (Date.now() - lastGenerated.getTime()) / 1000);
   const stale = age > 30 || (lastOk != null && (Date.now() - lastOk) / 1000 > 30);
-  fresh.textContent = `${stale ? "stale" : "read from disk"} · ${Math.round(age)}s ago`;
+  fresh.textContent = `${stale ? "stale" : "live"} · ${Math.round(age)}s`;
   fresh.classList.toggle("stale", stale);
 }
 

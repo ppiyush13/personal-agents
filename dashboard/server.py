@@ -12,11 +12,11 @@ Stdlib only.
 from __future__ import annotations
 
 import contextlib
+import hashlib
 import json
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import threading
 import time
@@ -83,7 +83,14 @@ SHOT_TYPES = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
+    ".mp4": "video/mp4",
 }
+# Replays downloaded once by scripts/fetch_notte_replays.py; git-ignored.
+REPLAYS = ARTIFACTS / "notte-replays"
+# Finished sessions have no viewer URL (it dies with the session); the Console
+# session list needs the owner's own login and carries no token.
+NOTTE_CONSOLE = "https://console.notte.cc/sessions"
+SESSION_ID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 # ---------------------------------------------------------------------------
@@ -239,6 +246,50 @@ def trace_link(run_id: str | None) -> str | None:
     return f"{base}/projects/{project}/evaluations/{run_id}"
 
 
+def replay_item(session: str | None, name: str = "Notte replay") -> dict | None:
+    if not (session and SESSION_ID.fullmatch(session)):
+        return None
+    path = REPLAYS / f"{session}.mp4"
+    try:
+        if not path.is_file() or path.stat().st_size == 0:
+            return None
+    except OSError:
+        return None
+    url = shot_url(path)
+    return {"kind": "video", "name": name, "url": url, "file": rel(path)} if url else None
+
+
+def image_item(path: Path, name: str) -> dict | None:
+    url = shot_url(path) if path.is_file() else None
+    return {"kind": "image", "name": name, "url": url, "file": rel(path)} if url else None
+
+
+def trial_media(trial_dir: Path, session: str | None) -> list[dict]:
+    """Replay video (if cached) then the agent's own screenshots, identical frames once."""
+    media = []
+    video = replay_item(session)
+    if video:
+        media.append(video)
+    seen: dict[str, dict] = {}
+    step = 0
+    for path in sorted((trial_dir / "agent").glob("*.png")):
+        try:
+            digest = hashlib.blake2b(path.read_bytes(), digest_size=8).hexdigest()
+        except OSError:
+            continue
+        final = path.stem.endswith("final")
+        if digest in seen:
+            if final:
+                seen[digest]["name"] = "Final"
+            continue
+        step += 1
+        item = image_item(path, "Final" if final else f"Step {step}")
+        if item:
+            seen[digest] = item
+            media.append(item)
+    return media
+
+
 def chore_rows(sweep: dict, before: dict | None) -> list[dict]:
     prior = {r.get("task"): r for r in (before or {}).get("_results", [])}
     rows = []
@@ -247,11 +298,13 @@ def chore_rows(sweep: dict, before: dict | None) -> list[dict]:
         grade_json = result.get("grade_json")
         session = None
         at = None
+        media = []
         if grade_json:
             grade_path = ROOT / grade_json
             # links.json also holds a tokenised viewer URL; only the id leaves the server.
             links = as_dict(load_json(grade_path.parent / "links.json"))
             session = links.get("notte.session_id")
+            media = trial_media(grade_path.parent.parent, session)
             try:
                 at = iso(file_time(grade_path))
             except OSError:
@@ -268,6 +321,8 @@ def chore_rows(sweep: dict, before: dict | None) -> list[dict]:
             "trace_id": trace_ids[0] if trace_ids else None,
             "trace_url": trace_link(trace_ids[0]) if trace_ids else None,
             "notte_session": session,
+            "notte_url": NOTTE_CONSOLE if session else None,
+            "media": media,
             "grade_json": grade_json,
             "at": at,
         })
@@ -401,6 +456,8 @@ def demo_run(directory: Path) -> dict | None:
         "function_run_id": function.get("function_run_id"),
         "function_run_status": function.get("run_status"),
         "notte_session": summary.get("notte_session_id"),
+        "notte_url": NOTTE_CONSOLE if summary.get("notte_session_id") else None,
+        "function_session": function.get("session_id"),
         "trace_id": trace_ids[0] if trace_ids else None,
         "trace_url": trace_link(trace_ids[0]) if trace_ids else None,
         "_job": job,
@@ -423,16 +480,22 @@ def build_demo() -> dict:
     pointer = as_dict(load_json(DEMO / "latest.json"))
     pointer_matches = bool(latest and pointer and pointer.get("job") == latest.get("_job"))
 
-    shots = []
-    candidates = [("Cancellation receipt", ARTIFACTS / "dogbox" / "cancellation-receipt.png")]
+    media = []
     if last_pass:
         base = ROOT / last_pass["dir"]
+        media += [replay_item(last_pass["notte_session"]),
+                  replay_item(last_pass["function_session"], "Notte Function replay")]
+        # The receipt is only saved by the first specialist run; say so when it is not this run's.
+        receipt = base / "cancellation-receipt.png"
+        candidates = [("Receipt", receipt)]
+        if not receipt.is_file():
+            candidates = [("Receipt · earlier run", ARTIFACTS / "dogbox" / "cancellation-receipt.png")]
+        job = ROOT / last_pass["_job"] if last_pass.get("_job") else None
+        if job and job.is_dir():
+            candidates += [("Account before", p) for p in sorted(job.glob("*/agent/account-before.png"))[:1]]
         candidates += [("Account after", base / "account-after.png"), ("Report to Kai", base / "kai-report.png")]
-    for name, path in candidates:
-        if path.is_file():
-            url = shot_url(path)
-            if url:
-                shots.append({"name": name, "url": url, "file": rel(path)})
+        media += [image_item(path, name) for name, path in candidates]
+    media = [m for m in media if m]
 
     function = as_dict(load_json(ROOT / "notte_functions" / "function.json"))
     return {
@@ -446,7 +509,7 @@ def build_demo() -> dict:
         ],
         "passed_runs": sum(1 for r in runs if r["passed"]),
         "total_runs": len(runs),
-        "shots": shots,
+        "media": media,
         "function": {
             "name": function.get("name"), "function_id": function.get("function_id"),
             "version": function.get("latest_version"), "file": "notte_functions/function.json",
@@ -737,7 +800,7 @@ def build_timeline(public: dict) -> list[dict]:
     if all(grades):
         (before, before_file), (after, after_file) = grades
         steps.append({
-            "label": "1 · Demo chore, specialist worker",
+            "label": "Demo chore",
             "before": as_int(before.get("trusted_completion")), "after": as_int(after.get("trusted_completion")),
             "of": 1,
             "note": f"Same task and verifier, baseline worker then candidate ({SPECIALIST_JOBS[0]} → {SPECIALIST_JOBS[1]}).",
@@ -760,7 +823,7 @@ def build_timeline(public: dict) -> list[dict]:
                            if isinstance(r, dict) and as_int(r.get("trusted_completion")) == 1)
 
             steps.append({
-                "label": "2 · Public cancel chores, general agent",
+                "label": "Cancel chores",
                 "before": count(first), "after": count(last), "of": len(first.get("tasks") or []),
                 "note": "Official grades at the start of the first and of the last improvement round on the same chores.",
                 "sources": [first.get("source"), last.get("source")],
@@ -769,12 +832,35 @@ def build_timeline(public: dict) -> list[dict]:
     head, before = public.get("headline"), public.get("before")
     if head and before:
         steps.append({
-            "label": "3 · All public chores, general agent",
+            "label": "All public",
             "before": before["trusted"], "after": head["trusted"], "of": head["graded"],
             "note": "Full official sweep before and after the kept lesson set. One trial per task.",
             "sources": [before["file"], head["file"]],
         })
     return steps
+
+
+CONSIDERED_FILE = ROOT / "evidence" / "considered-not-promoted.json"
+
+
+def build_tried() -> dict | None:
+    """Everything tried and not promoted, verbatim from the evidence file. None if it is missing."""
+    data = load_json(CONSIDERED_FILE)
+    rows = data.get("items") if isinstance(data, dict) else data
+    if not isinstance(rows, list):
+        return None
+    items = []
+    for row in rows:
+        if not isinstance(row, dict) or not row.get("title"):
+            continue
+        items.append({
+            "id": row.get("id"), "group": row.get("group") or "Other", "title": row.get("title"),
+            "result": row.get("result"), "scope": row.get("scope"), "outcome": row.get("outcome"),
+            "sources": [x for x in (row.get("sources") or []) if isinstance(x, str)],
+        })
+    if not items:
+        return None
+    return {"file": rel(CONSIDERED_FILE), "note": data.get("note") if isinstance(data, dict) else None, "items": items}
 
 
 # ---------------------------------------------------------------------------
@@ -801,6 +887,7 @@ def build_snapshot() -> dict:
         "lessons": lessons,
         "changes": changes,
         "considered": considered,
+        "tried": build_tried(),
     }
 
 
@@ -868,15 +955,42 @@ class Handler(BaseHTTPRequestHandler):
         except OSError:
             self._send(404, b'{"error":"not found"}')
             return
-        self.send_response(200)
+        # Video players seek with Range requests.
+        start, end = 0, size - 1
+        match = re.fullmatch(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
+        partial = bool(match and (match.group(1) or match.group(2)) and size)
+        if partial:
+            if match.group(1):
+                start = int(match.group(1))
+                end = min(int(match.group(2)), size - 1) if match.group(2) else size - 1
+            else:
+                start = max(0, size - int(match.group(2)))
+            if start > end:
+                handle.close()
+                self.send_response(416)
+                self.send_header("Content-Range", f"bytes */{size}")
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
+        self.send_response(206 if partial else 200)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(size))
-        self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(end - start + 1))
+        self.send_header("Accept-Ranges", "bytes")
+        if partial:
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+        self.send_header("Cache-Control", "private, max-age=300" if content_type.startswith("video/") else "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.end_headers()
         try:
             with handle:
-                shutil.copyfileobj(handle, self.wfile)
+                handle.seek(start)
+                remaining = end - start + 1
+                while remaining > 0:
+                    chunk = handle.read(min(1 << 16, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
         except (BrokenPipeError, ConnectionResetError):
             pass
 
