@@ -28,6 +28,7 @@ try { const t = localStorage.getItem("kai-dashboard-theme"); if (t === "light" |
   --pend-bg:light-dark(#FEF08A,#2A2116);
   --bad:light-dark(#B91C1C,#F87171);
   --bad-bg:light-dark(#FECACA,#3A1715);
+  --held:light-dark(#6D28D9,#A78BFA);
   --hero:linear-gradient(135deg,light-dark(#FFE8D1,#261B14),light-dark(#FFFDF9,#1E1916) 50%,light-dark(#DCFCE7,#16231B));
   --ease:cubic-bezier(.16,1,.3,1);
   --display:ui-rounded,"SF Pro Rounded","Avenir Next","Segoe UI",system-ui,sans-serif;
@@ -372,8 +373,23 @@ main{width:100%;max-width:1152px;margin:0 auto;padding:28px 32px 48px}
 .klist .n{font:700 11.5px/1.2 var(--mono);white-space:nowrap}
 
 /* score progression */
-.score-moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 26px;padding:14px 20px;border-bottom:1.5px solid var(--line)}
-.chartbox{padding:14px 20px 8px}
+.score-moves{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px 26px;padding:14px 20px;border-bottom:1.5px solid var(--line)}
+.mv.held b,.mv.held b .to{color:var(--held)}
+.mv.held b.pend{color:var(--pend)}
+.mv.held .bar .a{background:var(--held)}
+.chartbox{padding:10px 20px 8px}
+.legend{display:flex;justify-content:flex-end;gap:16px;font:700 11px/1.4 var(--mono);color:var(--mute);margin-bottom:2px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border:2px solid var(--ink);background:var(--accent);border-radius:50%}
+.legend i.h{background:var(--held);border-radius:2px;transform:rotate(45deg) scale(.85)}
+.chart .heldband{fill:var(--held);opacity:.08}
+.chart .heldsep{stroke:var(--held);stroke-width:1.500;stroke-dasharray:3 4;opacity:.7}
+.chart text.heldcap{fill:var(--held);font-weight:800}
+.chart .pt .dia{fill:var(--held);stroke:var(--ink);stroke-width:2.500}
+.chart .pt .halo.h{fill:var(--held)}
+.chart .pt text.v.h{fill:var(--held)}
+.role.held{color:var(--held)}
+.tbl tr.heldrow td{border-top:2px dashed var(--held)}
 .chart{display:block;width:100%;height:auto;overflow:visible}
 .chart text{font:600 11px var(--mono);fill:var(--mute);font-variant-numeric:tabular-nums}
 .chart .grid{stroke:var(--line);stroke-width:1.25}
@@ -525,6 +541,7 @@ h4{font:800 13px/1.2 var(--display);margin:0}
 .anim .chart .pt{animation:popin .4s var(--ease) backwards;animation-delay:calc(500ms + var(--i,0)*120ms);transform-box:fill-box;transform-origin:center}
 .flip{animation:flip .7s var(--ease)}
 
+@media(max-width:1180px){.score-moves{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:1023px){
   .side{position:fixed;left:0;top:0;width:288px;transform:translateX(-104%);visibility:hidden;transition:transform .3s var(--ease),visibility 0s .3s}
   .navopen .side{transform:none;visibility:visible;transition:transform .3s var(--ease),visibility 0s}
@@ -1076,7 +1093,8 @@ function renderOverview(data) {
 
 // ---- score progression (overview, compact; history, full) -----------------
 
-const scoreKey = (data) => [(data.public || {}).history, data.timeline, (data.public || {}).before, state.sweep];
+const scoreKey = (data) => [(data.public || {}).history, data.timeline, (data.public || {}).before, (data.heldout || {}).sweep, state.sweep];
+const heldNote = (s) => [s.trials_per_task != null ? `${s.trials_per_task} trial/task` : "", s.setup_excluded ? `${s.setup_excluded} setup failure${s.setup_excluded === 1 ? "" : "s"} rerun` : ""].filter(Boolean).join(" · ");
 const roleOf = (row) => ROLES[row.role] || ["", row.role || "—"];
 const sweepText = (row) => row.role === "invalid" ? `Not counted: ${row.invalid_reason || "invalid run"}.` : row.decision || "Playbook as promoted at the time.";
 
@@ -1086,18 +1104,28 @@ function scoreMarkup(data, compact) {
   const before = (data.public || {}).before;
   const headHtml = `<div class="card-head"><div><h2>How Tabby's score moved</h2><div class="hint">Official verifier only · click a point</div></div>`
     + (compact ? `<button type="button" class="go" data-go="history">Full history${ICON.arrow}</button>` : "") + `</div>`;
-  const moves = steps.length ? `<div class="score-moves">` + steps.map((step, i) => {
+  const heldInfo = data.heldout || {};
+  const held = heldInfo.sweep || null;
+  const moves = steps.length || held ? `<div class="score-moves">` + steps.map((step, i) => {
     const down = step.after < step.before;
     return `<span class="mv" title="${esc(`of ${step.of} · ${step.note || ""} ${(step.sources || []).join(" · ")}`)}">`
       + `<b>${step.before}<i>→</i><span class="to ${down ? "down" : ""}" data-n="${step.after}">${step.after}</span></b><span class="lab">${esc(step.label)}</span>`
       + (step.of ? `<span class="bar" style="--i:${i}"><span class="a ${down ? "down" : ""}" style="--a:${frac(Math.max(step.before, step.after), step.of)}"></span><span class="b" style="--b:${frac(Math.min(step.before, step.after), step.of)}"></span></span>` : "")
       + `</span>`;
-  }).join("") + `</div>` : "";
+  }).join("")
+    // Held-out is its own series: no "before", never mixed into the public bars.
+    + (held ? `<span class="mv held" title="${esc(held.file)}"><b><span class="to" data-n="${held.trusted}">${held.trusted}</span>/${held.graded}</b><span class="lab">Held-out · unseen</span>`
+        + `<span class="bar" style="--i:${steps.length}"><span class="a" style="--a:${frac(held.trusted, held.graded)}"></span></span></span>`
+      : `<span class="mv held" title="waiting for ${esc(heldInfo.expected_file || "")}"><b class="pend">pending</b><span class="lab">Held-out · unseen</span><span class="bar"></span></span>`)
+    + `</div>` : "";
   if (!sweeps.length) return headHtml + moves + `<div class="empty">No sweeps on disk yet.</div>`;
 
-  const selected = sweeps.find((s) => s.file === state.sweep) || sweeps[sweeps.length - 1];
+  const selected = (held && held.file === state.sweep ? held : null) || sweeps.find((s) => s.file === state.sweep) || sweeps[sweeps.length - 1];
   const W = 760, H = 228, L = 44, R = 32, T = 30, B = 38;
-  const innerW = W - L - R, innerH = H - T - B;
+  // With a held-out sweep, the right-hand column is a separate panel with its own /N scale.
+  const HELD_W = 112;
+  const innerW = W - L - R - (held ? HELD_W : 0), innerH = H - T - B;
+  const PR = L + innerW;
   const scored = sweeps.filter((s) => s.trusted != null);
   const max = Math.max(1, ...sweeps.map((s) => s.graded || s.tasks || 0));
   const low = scored.length ? Math.min(...scored.map((s) => s.trusted)) : 0;
@@ -1128,17 +1156,32 @@ function scoreMarkup(data, compact) {
       + `<circle class="dot" cx="${x}" cy="${y}" r="${on ? 8 : 6}" fill="${ROLE_FILL[s.role] || "var(--accent)"}"/>`
       + `<text class="v" x="${x}" y="${y - 15}" text-anchor="middle">${s.trusted}/${s.graded}</text>` + stamp;
   }).join("");
-  const chart = `<div class="chartbox"><svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score across official verifier sweeps">`
+  let heldNode = "";
+  if (held) {
+    const x0 = PR + 26, x1 = W - R + 14, hx = (x0 + x1) / 2;
+    const hy = T + innerH - frac(held.trusted, held.graded) * innerH;
+    const on = selected === held;
+    const size = on ? 9 : 7;
+    heldNode = `<rect class="heldband" x="${x0}" y="${T - 22}" width="${x1 - x0}" height="${innerH + 22}" rx="8"/><line class="heldsep" x1="${x0}" y1="${T - 22}" x2="${x0}" y2="${H - B}"/>`
+      + `<g class="pt" data-sweep="${esc(held.file)}" tabindex="0" role="button" aria-label="${esc(`${timeHM(held.started)} · held-out ${held.trusted}/${held.graded}`)}" style="--i:${sweeps.length}">`
+      + (on ? `<circle class="halo h" cx="${hx}" cy="${hy}" r="15"/>` : "")
+      + `<rect class="dia" x="${hx - size}" y="${hy - size}" width="${size * 2}" height="${size * 2}" rx="2" transform="rotate(45 ${hx} ${hy})"/>`
+      + `<text class="v h" x="${hx}" y="${hy + (hy < T + 30 ? 28 : -17)}" text-anchor="middle">${held.trusted}/${held.graded} held-out</text>`
+      + `<text x="${hx}" y="${H - 12}" text-anchor="middle">${timeHM(held.started)}</text></g>`;
+  }
+  const legend = held ? `<div class="legend"><span><i></i>public /${max}</span><span><i class="h"></i>held-out /${held.graded}</span></div>` : "";
+  const chart = `<div class="chartbox">${legend}<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Score across official verifier sweeps">`
     + `<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#FF5C1A" stop-opacity="0.28"/><stop offset="100%" stop-color="#FF5C1A" stop-opacity="0"/></linearGradient></defs>`
-    + ticks.map((v) => `<line class="grid" x1="${L}" y1="${Y(v)}" x2="${W - R}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
-    + (baseV != null ? `<line class="base" x1="${L}" y1="${Y(baseV)}" x2="${W - R}" y2="${Y(baseV)}"/><text x="${W - R}" y="${Y(baseV) + 15}" text-anchor="end">${baseV}/${before.graded} baseline</text>` : "")
+    + ticks.map((v) => `<line class="grid" x1="${L}" y1="${Y(v)}" x2="${PR}" y2="${Y(v)}"/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`).join("")
+    + (baseV != null ? `<line class="base" x1="${L}" y1="${Y(baseV)}" x2="${PR}" y2="${Y(baseV)}"/><text x="${PR}" y="${Y(baseV) + 15}" text-anchor="end">${baseV}/${before.graded} baseline</text>` : "")
     + (area ? `<polygon class="area" points="${area}" fill="url(#${gid})"/>` : "")
     + (pathD ? `<path class="path" pathLength="1" d="${pathD}"/>` : "")
-    + nodes + `</svg></div>`;
-  const [kind, label] = roleOf(selected);
+    + nodes + heldNode + `</svg></div>`;
+  const [kind, label] = selected === held ? ["held", "held-out"] : roleOf(selected);
   const spot = `<div class="spot bento-sm"><div><div class="spot-h"><b class="mono">${timeHM(selected.started)}</b><span class="hint">·</span><span class="role ${kind}">${esc(label)}</span>`
+    + (selected === held ? `<span class="hint">·</span><b class="mono">${held.trusted}/${held.graded}</b>` : "")
     + (selected.change_id ? `<span class="hint">·</span><span class="mono acc">${esc(selected.change_id)}</span>` : "") + `</div>`
-    + `<p>${esc(sweepText(selected))}</p></div>${copyBtn(selected.file)}</div>`;
+    + `<p>${esc(selected === held ? heldNote(held) : sweepText(selected))}</p></div>${copyBtn(selected.file)}</div>`;
   const table = compact ? "" : `<div class="tbl-wrap"><table class="tbl"><thead><tr><th>Started</th><th>Trusted</th><th>Gate role</th><th>What it tested</th><th class="c-art">Artifact</th></tr></thead><tbody>`
     + sweeps.map((s, i) => {
       const [k, l] = roleOf(s);
@@ -1147,7 +1190,12 @@ function scoreMarkup(data, compact) {
         + `<td><span class="rolec role ${k}">${ROLE_ICON[s.role] || ""}${esc(l)}</span></td>`
         + `<td><div class="what" title="${esc(sweepText(s))}">${s.change_id ? `<code>${esc(s.change_id)}</code> ` : ""}${esc(sweepText(s))}</div></td>`
         + `<td class="c-art">${copyBtn(s.file)}</td></tr>`;
-    }).join("") + `</tbody></table></div>`;
+    }).join("")
+    // Separate series: tagged held-out, not part of any public total or baseline.
+    + (held ? `<tr class="heldrow ${selected === held ? "on" : ""}" data-sweep="${esc(held.file)}" tabindex="0" style="--i:${sweeps.length}"><td class="mono num">${timeHM(held.started)}</td>`
+      + `<td class="mono num"><b>${held.trusted}/${held.graded}</b></td><td><span class="rolec role held">◆ held-out</span></td>`
+      + `<td><div class="what">${esc(heldNote(held))}</div></td><td class="c-art">${copyBtn(held.file)}</td></tr>` : "")
+    + `</tbody></table></div>`;
   return headHtml + moves + chart + spot + table;
 }
 
