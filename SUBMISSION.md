@@ -21,8 +21,7 @@ Every number below has a file path or job id next to it. Items marked **YOU** ne
 
 ## 4. GitHub repo
 
-> **YOU**: this checkout has no git remote yet. Push it and paste the link. Nothing is committed
-> beyond the first commit; `.env` is ignored.
+> https://github.com/ppiyush13/personal-agents (branch `hackathon-submission`, tag `freeze-heldout`).
 
 ## 5. Demo video or live URL
 
