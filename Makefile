@@ -14,6 +14,9 @@ demo:             ## run all three chores end to end
 eval:             ## baseline vs improved scores
 	$(PY) pa eval --compare
 
+dashboard:        ## live command center on :8099
+	python3 dashboard/server.py
+
 doctor:           ## check keys, CLIs and config
 	$(PY) pa doctor
 

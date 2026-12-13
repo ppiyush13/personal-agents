@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Command center · Personal Agents</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#121722; --line:#1f2637; --ink:#e8edf7; --dim:#8b95a8;
+    --ok:#58e2a8; --warn:#ffc46b; --bad:#ff7a85; --idle:#5b6478; --accent:#7aa2ff;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 ui-sans-serif,-apple-system,"Segoe UI",Inter,sans-serif}
+  header{display:flex;align-items:center;gap:18px;padding:14px 22px;border-bottom:1px solid var(--line);
+    background:#0e121b;position:sticky;top:0;z-index:5}
+  .brand{font-weight:700;letter-spacing:-.02em}
+  .brand span{color:var(--accent)}
+  .spacer{flex:1}
+  .pill{font-size:12px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--dim)}
+  .pill.live{color:var(--ok);border-color:#1d4d3d;background:#0d201b}
+  main{max-width:1280px;margin:0 auto;padding:20px 22px 60px}
+  .grid{display:grid;gap:14px}
+  .top{grid-template-columns:1.1fr 1fr 1fr}
+  .mid{grid-template-columns:1fr 1fr}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+  .card h2{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);
+    margin:0 0 12px;font-weight:650}
+  .clock{font-size:44px;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .clock small{font-size:14px;color:var(--dim);font-weight:500;letter-spacing:0}
+  .sub{color:var(--dim);font-size:12px;margin-top:4px}
+  .bar{height:6px;border-radius:99px;background:#1a2030;margin-top:12px;overflow:hidden}
+  .bar > i{display:block;height:100%;background:linear-gradient(90deg,#7aa2ff,#58e2a8)}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
+    border-bottom:1px solid #1a2030}
+  .row:last-child{border-bottom:0}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--idle);flex:none}
+  .dot.ok{background:var(--ok);box-shadow:0 0 10px #58e2a855}
+  .dot.warn{background:var(--warn)} .dot.bad{background:var(--bad)}
+  .name{display:flex;align-items:center;gap:9px;min-width:0}
+  .name b{font-weight:600}
+  .meta{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--dim);font-weight:600;font-size:11px;letter-spacing:.06em;
+    text-transform:uppercase;padding:0 8px 8px 0}
+  td{padding:8px 8px 8px 0;border-top:1px solid #1a2030;vertical-align:top}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
+  .tag{font-size:11px;padding:2px 7px;border-radius:6px;background:#1a2030;color:var(--dim)}
+  .tag.ok{background:#0d201b;color:var(--ok)} .tag.bad{background:#200d10;color:var(--bad)}
+  .tag.warn{background:#201b0d;color:var(--warn)}
+  .empty{color:var(--idle);font-size:13px;padding:8px 0}
+  .board .row{padding:9px 0}
+  .board .st{font-size:12px;color:var(--dim);max-width:52%}
+  a{color:var(--accent);text-decoration:none}
+  button{background:#1a2030;color:var(--ink);border:1px solid var(--line);border-radius:9px;
+    padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
+  button:hover{border-color:#33405c}
+  .footer{color:var(--idle);font-size:12px;margin-top:18px;text-align:center}
+  @media(max-width:900px){.top,.mid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">Command <span>center</span></div>
+  <span class="pill" id="date">—</span>
+  <span class="pill live" id="pulse">live</span>
+  <span class="spacer"></span>
+  <span class="pill" id="stamp">—</span>
+  <button onclick="refresh()">refresh</button>
+</header>
+
+<main>
+  <div class="grid top">
+    <section class="card">
+      <h2>Time to code freeze</h2>
+      <div class="clock" id="countdown">—</div>
+      <div class="sub" id="freezeLine">—</div>
+      <div class="bar"><i id="timebar" style="width:0%"></i></div>
+    </section>
+    <section class="card"><h2>Keys</h2><div id="keys"></div></section>
+    <section class="card"><h2>Services</h2><div id="services"></div></section>
+  </div>
+
+  <section class="card" style="margin-top:14px" id="blockersCard">
+    <h2>Blockers</h2>
+    <div id="blockers"></div>
+  </section>
+
+  <div class="grid mid" style="margin-top:14px">
+    <section class="card">
+      <h2>Harbor runs</h2>
+      <div id="jobs"></div>
+    </section>
+    <section class="card">
+      <h2>Evidence on disk</h2>
+      <div id="evidence"></div>
+    </section>
+  </div>
+
+  <div class="grid mid" style="margin-top:14px">
+    <section class="card board">
+      <h2>Board <span style="text-transform:none;letter-spacing:0;color:#5b6478">— agent's claims, not evidence</span></h2>
+      <div id="board"></div>
+    </section>
+    <section class="card">
+      <h2>Repo &amp; tooling</h2>
+      <div id="repo"></div>
+    </section>
+  </div>
+
+  <div class="footer">Reads this machine only · unknown is grey, never green · refreshes every 15s</div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function dot(ok, warn) { return `<span class="dot ${ok ? "ok" : warn ? "warn" : "bad"}"></span>`; }
+
+function renderKeys(k) {
+  $("keys").innerHTML = k.items.map(i => `
+    <div class="row"><div class="name">${dot(i.ok)}<b>${esc(i.name)}</b></div>
+    <span class="meta">${esc(i.detail)}</span></div>`).join("");
+}
+
+function renderServices(list) {
+  $("services").innerHTML = list.map(s => `
+    <div class="row">
+      <div class="name">${dot(s.ok, s.code === "429")}<b>${esc(s.name)}</b></div>
+      <span class="meta">${esc(s.code)} · ${s.ms}ms${s.hint ? " · " + esc(s.hint) : ""}</span>
+    </div>`).join("");
+}
+
+function renderJobs(jobs) {
+  if (!jobs.length) {
+    $("jobs").innerHTML = `<div class="empty">No <span class="mono">grade.json</span> on disk yet.
+      Harbor has not produced a graded run.</div>`;
+    return;
+  }
+  $("jobs").innerHTML = `<table><thead><tr><th>Reward</th><th>Task</th><th>Flags</th><th>When</th></tr></thead><tbody>` +
+    jobs.map(j => `<tr>
+      <td><span class="tag ${j.reward >= 1 ? "ok" : "bad"}">${j.reward ?? "—"}</span></td>
+      <td class="mono">${esc(j.dir.split("/").slice(-2).join("/"))}</td>
+      <td><span class="tag ${j.trusted ? "ok" : "warn"}">trusted ${j.trusted ?? "?"}</span></td>
+      <td class="meta">${new Date(j.mtime * 1000).toLocaleTimeString()}</td>
+    </tr>`).join("") + `</tbody></table>`;
+}
+
+function renderEvidence(e) {
+  const c = e.counts;
+  const rows = [
+    ["Screenshots", c.screenshots], ["Grade files", c.grades], ["Logs", c.logs],
+  ].map(([n, v]) => `<div class="row"><div class="name">${dot(v > 0)}<b>${n}</b></div>
+      <span class="meta">${v}</span></div>`).join("");
+  const files = e.screenshots.length
+    ? `<div class="sub" style="margin-top:10px">Latest:</div>` + e.screenshots.slice(-3).map(s =>
+        `<div class="mono" style="color:var(--dim);margin-top:4px">${esc(s.path)} · ${s.kb} KB</div>`).join("")
+    : `<div class="empty">No screenshot yet. The stage needs a receipt or confirmation.</div>`;
+  $("evidence").innerHTML = rows + files;
+}
+
+function renderRepo(r, tools) {
+  const t = Object.entries(tools).map(([n, v]) =>
+    `<div class="row"><div class="name">${dot(v.code === 0, /stopped/.test(v.out))}<b>${esc(n)}</b></div>
+     <span class="meta">${esc((v.out || "").slice(0, 44))}</span></div>`).join("");
+  $("repo").innerHTML = `
+    <div class="row"><div class="name"><b>Uncommitted</b></div><span class="meta">${r.dirty} files</span></div>
+    <div class="row"><div class="name"><b>Last commit</b></div>
+      <span class="meta mono">${esc(r.last.slice(0, 42))}</span></div>
+    <div style="height:10px"></div>${t}`;
+}
+
+function renderBoard(b) {
+  if (!b.ok) { $("board").innerHTML = `<div class="empty">${esc(b.note)}</div>`; return; }
+  $("board").innerHTML = b.rows.map(r => `
+    <div class="row"><div class="name"><b>${esc(r.owner)}</b></div>
+    <span class="st">${esc(r.status)}</span></div>`).join("");
+}
+
+function renderBlockers(d) {
+  const b = [];
+  const key = (n) => d.keys.items.find(i => i.name === n);
+  if (!key("PRIMITIVE")?.ok) b.push(["Primitive account not created", "GitHub authorize click"]);
+  const notte = d.services.find(s => s.name === "Notte");
+  if (notte?.code === "SUSPENDED") b.push(["Notte account suspended", "support@notte.cc / ask at desk"]);
+  if (d.tools.docker?.out.includes("stopped")) b.push(["Docker / Colima not running", "colima start"]);
+  if (!d.jobs.length) b.push(["No graded Harbor run", "run the Bayline task"]);
+  if (!d.evidence.counts.screenshots) b.push(["No receipt screenshot", "capture the confirmation"]);
+  const tr = d.services.find(s => s.name === "traceroot");
+  if (tr && /^0 traces/.test(tr.code)) b.push(["No traces exported", "send one run to traceroot"]);
+
+  $("blockers").innerHTML = b.length
+    ? b.map(([what, fix]) => `<div class="row">
+        <div class="name"><span class="dot bad"></span><b>${esc(what)}</b></div>
+        <span class="meta">${esc(fix)}</span></div>`).join("")
+    : `<div class="row"><div class="name"><span class="dot ok"></span><b>Nothing blocking</b></div>
+        <span class="meta">all green</span></div>`;
+}
+
+function tick(freezeIn) {
+  const s = Math.max(0, freezeIn - Math.floor((Date.now() - startedAt) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  $("countdown").innerHTML = `${h}<small>h</small> ${String(m).padStart(2,"0")}<small>m</small> ${String(sec).padStart(2,"0")}<small>s</small>`;
+  const pct = Math.min(100, Math.max(0, 100 - (s / (8 * 3600)) * 100));
+  $("timebar").style.width = pct.toFixed(1) + "%";
+  requestAnimationFrame(() => setTimeout(() => tick(freezeIn), 1000));
+}
+
+let startedAt = Date.now();
+async function refresh() {
+  const r = await fetch("/api/refresh", { cache: "no-store" });
+  const d = await r.json();
+  startedAt = Date.now();
+  $("date").textContent = d.date;
+  $("stamp").textContent = "updated " + d.now;
+  $("freezeLine").textContent = `Freeze at ${d.freeze_at} PT · ${Math.round(d.freeze_in / 60)} min left`;
+  renderKeys(d.keys); renderServices(d.services); renderJobs(d.jobs);
+  renderEvidence(d.evidence); renderRepo(d.repo, d.tools); renderBoard(d.board);
+  renderBlockers(d);
+  tick(d.freeze_in);
+}
+
+(async function loop() {
+  try { await refresh(); } catch (e) { console.error(e); }
+  setInterval(async () => {
+    try {
+      const d = await (await fetch("/api/status", { cache: "no-store" })).json();
+      $("stamp").textContent = "updated " + d.now;
+      renderServices(d.services); renderJobs(d.jobs); renderEvidence(d.evidence);
+      renderRepo(d.repo, d.tools); renderBlockers(d);
+    } catch (e) {}
+  }, 15000);
+})();
+</script>
+</body>
+</html>
