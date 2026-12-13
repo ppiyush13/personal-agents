@@ -76,6 +76,8 @@ def traceroot_context() -> dict:
 
 
 HTML_PATH = Path(__file__).parent / "index.html"
+# Routes to page files. /classic is the previous design, kept as a fallback.
+PAGES = {"/": "index.html", "/index.html": "index.html", "/next": "index.html", "/classic": "index-classic.html"}
 PORT = int(os.environ.get("DASHBOARD_PORT", "13130"))
 SCAN_SECONDS = 10
 SHOT_ROOTS = {"artifacts": ARTIFACTS}
@@ -465,6 +467,24 @@ def demo_run(directory: Path) -> dict | None:
     }
 
 
+def demo_media(run: dict) -> list[dict]:
+    """Replays and screenshots saved for one demo run, in carousel order."""
+    base = ROOT / run["dir"]
+    media = [replay_item(run["notte_session"]),
+             replay_item(run["function_session"], "Notte Function replay")]
+    # The receipt is only saved by the first specialist run; say so when it is not this run's.
+    receipt = base / "cancellation-receipt.png"
+    candidates = [("Receipt", receipt)]
+    if not receipt.is_file() and run.get("passed"):
+        candidates = [("Receipt · earlier run", ARTIFACTS / "dogbox" / "cancellation-receipt.png")]
+    job = ROOT / run["_job"] if run.get("_job") else None
+    if job and job.is_dir():
+        candidates += [("Account before", p) for p in sorted(job.glob("*/agent/account-before.png"))[:1]]
+    candidates += [("Account after", base / "account-after.png"), ("Report to Kai", base / "kai-report.png")]
+    media += [image_item(path, name) for name, path in candidates]
+    return [m for m in media if m]
+
+
 def build_demo() -> dict:
     runs = []
     if DEMO.exists():
@@ -481,22 +501,7 @@ def build_demo() -> dict:
     pointer = as_dict(load_json(DEMO / "latest.json"))
     pointer_matches = bool(latest and pointer and pointer.get("job") == latest.get("_job"))
 
-    media = []
-    if last_pass:
-        base = ROOT / last_pass["dir"]
-        media += [replay_item(last_pass["notte_session"]),
-                  replay_item(last_pass["function_session"], "Notte Function replay")]
-        # The receipt is only saved by the first specialist run; say so when it is not this run's.
-        receipt = base / "cancellation-receipt.png"
-        candidates = [("Receipt", receipt)]
-        if not receipt.is_file():
-            candidates = [("Receipt · earlier run", ARTIFACTS / "dogbox" / "cancellation-receipt.png")]
-        job = ROOT / last_pass["_job"] if last_pass.get("_job") else None
-        if job and job.is_dir():
-            candidates += [("Account before", p) for p in sorted(job.glob("*/agent/account-before.png"))[:1]]
-        candidates += [("Account after", base / "account-after.png"), ("Report to Kai", base / "kai-report.png")]
-        media += [image_item(path, name) for name, path in candidates]
-    media = [m for m in media if m]
+    media = demo_media(last_pass) if last_pass else []
 
     function = as_dict(load_json(ROOT / "notte_functions" / "function.json"))
     return {
@@ -504,8 +509,8 @@ def build_demo() -> dict:
         "last_pass": public_sweep(last_pass) if last_pass else None,
         "latest_pointer": {"file": "artifacts/demo/latest.json", "matches_latest_run": pointer_matches} if pointer else None,
         "runs": [
-            {"run_id": r["run_id"], "at": r["at"], "passed": r["passed"], "worker_state": r["worker_state"],
-             "confirmation": r["confirmation"], "function_run_status": r["function_run_status"]}
+            # Full record and media per run: the demo page lets any run on disk be inspected.
+            dict(public_sweep(r), media=demo_media(r))
             for r in runs
         ],
         "passed_runs": sum(1 for r in runs if r["passed"]),
@@ -1039,11 +1044,12 @@ class Handler(BaseHTTPRequestHandler):
         if raw_path.startswith("/shot/"):
             self._serve_shot(raw_path[len("/shot/"):])
             return
-        if raw_path in ("/", "/index.html"):
+        page = PAGES.get(raw_path.rstrip("/") or "/")
+        if page:
             try:
-                html = HTML_PATH.read_text()
+                html = (HTML_PATH.parent / page).read_text()
             except OSError:
-                self._send(500, b'{"error":"index.html missing"}')
+                self._send(500, json.dumps({"error": f"{page} missing"}).encode())
                 return
             self._send(200, html.encode(), "text/html; charset=utf-8")
             return
