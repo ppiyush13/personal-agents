@@ -140,6 +140,8 @@ details.more>summary{list-style:none;display:flex;align-items:center;gap:10px;pa
 details.more>summary::-webkit-details-marker{display:none}
 details.more>summary .count{color:var(--mute);font-weight:600;font-variant-numeric:tabular-nums;margin-left:auto;font-size:12px}
 .lines{padding:0 0 8px 22px}
+.duo .lines{padding-left:2px}
+.tgroups{padding-left:2px}
 details.line{border-top:1px solid var(--line)}
 details.line>summary{list-style:none;display:flex;align-items:center;gap:8px;padding:6px 0;cursor:pointer;font-size:12.5px}
 details.line>summary::-webkit-details-marker{display:none}
@@ -147,17 +149,22 @@ details.line>summary .t{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overf
 details.line>summary .n{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
 details.line>summary .n .up{color:var(--ok)}details.line>summary .n .down{color:var(--bad)}
 details.line>summary code{font:500 11.5px/1.3 var(--mono);white-space:nowrap}
-.grp{margin:10px 0 2px}
-.tline{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.duo+details.more,.duo~details.more{border-top:1px solid var(--line)}
+.tgroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.grp{margin:4px 0 2px}
+.tline{display:flex;align-items:center;flex-wrap:wrap;gap:1px 8px;padding:6px 0;border-top:1px solid var(--line);font-size:12.5px}
 .grp+.tline{border-top:0}
-.tline .t{flex:1 1 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tline .r{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:0 1 auto;max-width:46%}
+.tline .t{flex:1 1 0}
+.tline .pill{flex:none;max-width:60%}
+.tline .r{color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums;flex:1 1 100%}
+.tline .pill{white-space:normal;text-align:right}
 .pill.local{background:transparent;border:1px dashed var(--line-strong);color:var(--mute)}
 .full{font-size:12px;line-height:1.5;color:var(--mute);padding:0 0 8px;overflow-wrap:anywhere}
 .full p{margin:0 0 4px;color:var(--ink)}
 .full .f{font:400 10.5px/1.4 var(--mono);display:block}
 
-@media(max-width:900px){.tiles{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.tiles{grid-template-columns:1fr 1fr}.duo,.tgroups{grid-template-columns:1fr}.duo>div+div>details.more:first-child{border-top:1px solid var(--line)}}
 @media(max-width:720px){
   .stack{display:none}
   .theme button{min-height:40px}
@@ -169,9 +176,7 @@ details.line>summary code{font:500 11.5px/1.3 var(--mono);white-space:nowrap}
   .links .chip{padding:2px 7px}
   .stage{height:min(48vh,300px)}
   .lines{padding-left:6px}
-  .tline{flex-wrap:wrap;gap:3px 8px}
-  .tline .t{flex:1 1 100%;white-space:normal}
-  .tline .r{max-width:none;white-space:normal;flex:1 1 0}
+  .tline .t{white-space:normal}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -463,8 +468,8 @@ const fullCheck = (check) => {
 };
 const clause = (text) => { const first = String(text || "").split(/[,;:.(]/)[0].trim().split(/\s+/); return first.slice(0, 8).join(" ") + (first.length > 8 ? "…" : ""); };
 const line = (summary, body) => `<details class="line"><summary>${summary}<span class="chev" aria-hidden="true">›</span></summary><div class="full">${body}</div></details>`;
-const more = (title, count, lines) => lines.length
-  ? `<details class="more"><summary><span class="chev" aria-hidden="true">›</span>${esc(title)}<span class="count">${esc(count)}</span></summary><div class="lines">${lines.join("")}</div></details>` : "";
+const more = (title, count, lines, open) => lines.length
+  ? `<details class="more"${open ? " open" : ""}><summary><span class="chev" aria-hidden="true">›</span>${esc(title)}<span class="count">${esc(count)}</span></summary><div class="lines">${lines.join("")}</div></details>` : "";
 const best = (checks) => (checks || []).find((c) => c.scope === "full") || (checks || [])[(checks || []).length - 1];
 
 const ROLES = {current: ["ok", "current"], before: ["", "previous"], earlier: ["", "earlier"], rejected: ["bad", "reverted"], invalid: ["amb", "invalid"]};
@@ -478,11 +483,11 @@ function triedMarkup(tried) {
     if (!group) groups.push(group = {name: item.group, items: []});
     group.items.push(item);
   });
-  const body = groups.map((group) => `<div class="lbl grp">${esc(group.name)}</div>` + group.items.map((item) =>
+  const body = groups.map((group) => `<div class="tgroup"><div class="lbl grp">${esc(group.name)}</div>` + group.items.map((item) =>
     `<div class="tline" title="${esc((item.sources || []).join(" · "))}"><span class="t">${esc(item.title)}</span>`
-    + (item.scope === "local" ? `<span class="pill local" title="local iteration run, not official evidence">local</span>` : "")
-    + `<span class="r">${esc(item.result || "")}</span><span class="pill ${outcomeKind(item.outcome)}">${esc(item.outcome || "—")}</span></div>`).join("")).join("");
-  return `<details class="more"><summary title="${esc(tried.file)}"><span class="chev" aria-hidden="true">›</span>Considered<span class="count">${tried.items.length} tried, not promoted</span></summary><div class="lines">${body}</div></details>`;
+    + `<span class="pill ${outcomeKind(item.outcome)}">${esc(item.outcome || "—")}</span>`
+    + `<span class="r">${item.scope === "local" ? `<span class="pill local" title="local iteration run, not official evidence">local</span> ` : ""}${esc(item.result || "")}</span></div>`).join("") + `</div>`).join("");
+  return `<details class="more" open><summary title="${esc(tried.file)}"><span class="chev" aria-hidden="true">›</span>Not promoted<span class="count">${tried.items.length} tried, not promoted</span></summary><div class="lines tgroups">${body}</div></details>`;
 }
 
 function renderMore(data) {
@@ -493,7 +498,7 @@ function renderMore(data) {
   const considered = data.considered || [];
   const tried = data.tried && (data.tried.items || []).length ? data.tried : null;
   paint("secMore", [history, guardrails, switches, lessons, considered, tried], () => {
-    const out = [
+    const [hist, guard, sw, less, tr] = [
       more("Sweep history", history.length, history.map((row) => {
         const [kind, label] = ROLES[row.role] || ["", row.role];
         return line(`<span class="n">${timeHM(row.started)}</span><span class="n">${row.trusted == null ? "—" : `${row.trusted}/${row.graded}`}</span>`
@@ -501,27 +506,33 @@ function renderMore(data) {
           `<p>${esc(row.role === "invalid" ? `Not counted: ${row.invalid_reason || "invalid run"}.` : row.decision || "Playbook as promoted at the time.")}</p><span class="f">${esc(row.file)}</span>`);
       })),
       more("Guardrails", `${guardrails.filter((g) => g.in_source).length}/${guardrails.length} in code`, guardrails.map((g) =>
-        line(`<span class="dot ${g.in_source ? "" : "bad"}"></span><span class="t">${esc(g.title)}</span>`, `<p>${esc(g.text)}</p><span class="f">${esc(g.file)}</span>`))),
+        line(`<span class="dot ${g.in_source ? "" : "bad"}"></span><span class="t">${esc(g.title)}</span>`, `<p>${esc(g.text)}</p><span class="f">${esc(g.file)}</span>`)), true),
       more("Strategy switches", `${switches.filter((s) => s.on).length}/${switches.length} on`, switches.map((s) =>
         line(`<span class="t"><code>${esc(s.id)}</code></span>${delta(best(s.checks))}<span class="pill ${s.on ? "ok" : ""}">${s.on ? "on" : "off"}</span>`,
-          `<p>${esc(s.text || "")}</p>${(s.checks || []).map(fullCheck).join("")}<span class="f">${esc(s.file)}</span>`))),
+          `<p>${esc(s.text || "")}</p>${(s.checks || []).map(fullCheck).join("")}<span class="f">${esc(s.file)}</span>`)), true),
       more("Lessons in use", lessons.length, lessons.map((l) =>
         line(`<span class="t">${esc(clause(l.text))}</span>${delta(best(l.checks))}`,
           `<p>${esc(l.text)}</p>${l.id ? `<span class="f">${esc(l.id)}${l.at ? " · promoted " + timeHM(l.at) : ""}</span>` : ""}`
           + (l.source ? `<span class="f">${esc(l.source)}</span>` : "") + (l.checks || []).map(fullCheck).join("")
-          + (l.local_notes || []).map((n) => `<span class="f">${esc(n)}</span>`).join("") + (l.caveat ? `<span class="f">${esc(l.caveat)}</span>` : "")))),
+          + (l.local_notes || []).map((n) => `<span class="f">${esc(n)}</span>`).join("") + (l.caveat ? `<span class="f">${esc(l.caveat)}</span>` : ""))), true),
       tried ? triedMarkup(tried) : more("Not promoted", considered.length, considered.map((c) => {
         const [kind, label] = OUTCOMES[c.outcome] || ["", c.outcome || "—"];
         return line(`<span class="t"><code>${esc(c.id)}</code></span>${delta(best(c.checks))}<span class="pill ${kind}">${esc(label)}</span>`,
           `<p>${esc(c.what || "")}</p>${c.decision ? `<p>${esc(c.decision)}</p>` : ""}${(c.checks || []).map(fullCheck).join("")}`
           + (c.kept_in ? `<span class="f">later kept in ${esc(c.kept_in)} · ${esc(c.kept_source || "")}</span>` : ""));
-      })),
-    ].join("");
+      }), true),
+    ];
+    const out = (guard || sw || less ? `<div class="duo"><div>${guard}${sw}</div><div>${less}</div></div>` : "") + tr + hist;
     return out || `<div class="empty">Nothing on disk yet.</div>`;
   });
 }
 
+let pageVersion = null;
 function render(data) {
+  if (data.page_version != null) {
+    if (pageVersion == null) pageVersion = data.page_version;
+    else if (pageVersion !== data.page_version) { location.reload(); return; }
+  }
   fetchFailed = false;
   lastOk = Date.now();
   lastGenerated = data.generated_at ? new Date(data.generated_at) : null;

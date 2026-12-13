@@ -75,6 +75,7 @@ def traceroot_context() -> dict:
     return TRACE_CONTEXT
 
 
+HTML_PATH = Path(__file__).parent / "index.html"
 PORT = int(os.environ.get("DASHBOARD_PORT", "13130"))
 SCAN_SECONDS = 10
 SHOT_ROOTS = {"artifacts": ARTIFACTS}
@@ -877,6 +878,8 @@ def build_snapshot() -> dict:
     return {
         "generated_at": iso(datetime.now(UTC)),
         "agent": "Tabby",
+        # index.html's mtime: an open tab reloads itself when the page file changes.
+        "page_version": int(HTML_PATH.stat().st_mtime) if HTML_PATH.exists() else None,
         "public": public,
         "heldout": heldout,
         "timeline": build_timeline(public),
@@ -925,9 +928,6 @@ INDEXER = Indexer()
 
 # ---------------------------------------------------------------------------
 # HTTP
-
-
-HTML_PATH = Path(__file__).parent / "index.html"
 
 
 class Handler(BaseHTTPRequestHandler):
