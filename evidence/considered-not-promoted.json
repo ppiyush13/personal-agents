@@ -1,0 +1,210 @@
+{
+  "note": "Everything here actually ran on 2026-12-13. 'local' rows are iteration runs and are not evidence.",
+  "items": [
+    {
+      "id": "probe-alone",
+      "group": "Lessons and switches",
+      "title": "Section probing on its own",
+      "result": "1 → 1 of 3",
+      "scope": "official",
+      "outcome": "Rejected, later kept in the set",
+      "sources": [
+        "artifacts/improve-agent-1.json"
+      ]
+    },
+    {
+      "id": "lesson-122733",
+      "group": "Lessons and switches",
+      "title": "Lesson: finish pending payments",
+      "result": "0 → 0 of 1",
+      "scope": "official",
+      "outcome": "Rejected",
+      "sources": [
+        "artifacts/improve-fix-2.json"
+      ]
+    },
+    {
+      "id": "lesson-122230",
+      "group": "Lessons and switches",
+      "title": "Lesson: verify payments, claim refunds without asking",
+      "result": "12 → 12 of 14, one regression",
+      "scope": "official",
+      "outcome": "Reverted",
+      "sources": [
+        "artifacts/regression-check-lesson-122230.json"
+      ]
+    },
+    {
+      "id": "lesson-pay-route-v1",
+      "group": "Lessons and switches",
+      "title": "Lesson: pay-route, first wording, on its own",
+      "result": "12 → 11 of 14",
+      "scope": "official",
+      "outcome": "Reverted",
+      "sources": [
+        "artifacts/regression-check-lesson-pay-route.json"
+      ]
+    },
+    {
+      "id": "dark-compact",
+      "group": "Lessons and switches",
+      "title": "Compact dark-pattern lesson",
+      "result": "35/42 vs 34/42 baseline",
+      "scope": "local",
+      "outcome": "Dropped",
+      "sources": [
+        "artifacts/fast/140814/summary.json",
+        "artifacts/fast/135806/summary.json"
+      ]
+    },
+    {
+      "id": "dark-catalogue",
+      "group": "Lessons and switches",
+      "title": "Full dark-pattern catalogue as a lesson",
+      "result": "36/42 vs 34/42 baseline",
+      "scope": "local",
+      "outcome": "Dropped",
+      "sources": [
+        "artifacts/fast/140935/summary.json",
+        "artifacts/fast/135806/summary.json"
+      ]
+    },
+    {
+      "id": "set-without-route",
+      "group": "Lessons and switches",
+      "title": "Lesson set without the pay-route lesson",
+      "result": "65/70 vs 69/70 with it",
+      "scope": "local",
+      "outcome": "Not chosen",
+      "sources": [
+        "artifacts/fast/141614/summary.json",
+        "artifacts/fast/141430/summary.json"
+      ]
+    },
+    {
+      "id": "set-without-probing",
+      "group": "Lessons and switches",
+      "title": "Lesson set with section probing off",
+      "result": "7/10 vs 10/10 on one chore",
+      "scope": "local",
+      "outcome": "Not chosen",
+      "sources": [
+        "artifacts/fast/141802/summary.json",
+        "artifacts/fast/141841/summary.json"
+      ]
+    },
+    {
+      "id": "specialist-baseline-flow",
+      "group": "Agents and models",
+      "title": "Specialist worker: stop at the skip decoy",
+      "result": "0 → 1 of 1 once replaced",
+      "scope": "official",
+      "outcome": "Replaced",
+      "sources": [
+        "~/Documents/Codex/2026-12-13/i-x20/work/harbor-preflight/jobs/dogbox-baseline-notte-111801",
+        "~/Documents/Codex/2026-12-13/i-x20/work/harbor-preflight/jobs/dogbox-candidate-notte-111853"
+      ]
+    },
+    {
+      "id": "specialist-as-general",
+      "group": "Agents and models",
+      "title": "Specialist worker on other chores",
+      "result": "0 of 2 outside its one flow",
+      "scope": "official",
+      "outcome": "Replaced by the general agent",
+      "sources": [
+        "artifacts/improve-round0-cancel-worker.json"
+      ]
+    },
+    {
+      "id": "codex-with-skills",
+      "group": "Agents and models",
+      "title": "Stock Codex with starter skills",
+      "result": "10/14",
+      "scope": "local",
+      "outcome": "Not adopted",
+      "sources": [
+        "branch codex-local (4ca12b3)"
+      ]
+    },
+    {
+      "id": "codex-no-skills",
+      "group": "Agents and models",
+      "title": "Stock Codex without skills",
+      "result": "12/14, no browser in 8 runs",
+      "scope": "local",
+      "outcome": "Not adopted",
+      "sources": [
+        "branch codex-local (4ca12b3)"
+      ]
+    },
+    {
+      "id": "openai-backend",
+      "group": "Agents and models",
+      "title": "Tabby on gpt-6.2-astra",
+      "result": "55/57, about 2x slower",
+      "scope": "local",
+      "outcome": "Not adopted",
+      "sources": [
+        "branch openai-model (a9c2168)"
+      ]
+    },
+    {
+      "id": "sandbox-local-browser",
+      "group": "Infrastructure and method",
+      "title": "Chromium inside the smol sandbox",
+      "result": "2 of 2 trials could not resolve the tunnel",
+      "scope": "official",
+      "outcome": "Discarded",
+      "sources": [
+        "artifacts/bayline/jobs/spot-cancel-dog-food-subscription-strategy-local-122016",
+        "artifacts/bayline/jobs/spot-pay-vendor-invoice-strategy-local-122258"
+      ]
+    },
+    {
+      "id": "pinggy-only",
+      "group": "Infrastructure and method",
+      "title": "Pinggy as the only tunnel",
+      "result": "one 14-task sweep invalidated",
+      "scope": "official",
+      "outcome": "Replaced by provider fallback",
+      "sources": [
+        "artifacts/scores/public-final-INVALID-tunnel-outage.json"
+      ]
+    },
+    {
+      "id": "single-trial-gate",
+      "group": "Infrastructure and method",
+      "title": "Judging a lesson on one trial per chore",
+      "result": "four chores pass 0 to 9 in 10 at baseline",
+      "scope": "local",
+      "outcome": "Replaced by five local trials first",
+      "sources": [
+        "artifacts/fast/141107/summary.json",
+        "artifacts/fast/141244/summary.json"
+      ]
+    },
+    {
+      "id": "docker-codex-baseline",
+      "group": "Infrastructure and method",
+      "title": "Docker baseline with stock Codex",
+      "result": "stopped, no score",
+      "scope": "official",
+      "outcome": "Dropped",
+      "sources": [
+        "board.md"
+      ]
+    },
+    {
+      "id": "docker-playbook-canary",
+      "group": "Infrastructure and method",
+      "title": "Developer-instruction canary in Docker",
+      "result": "one arm graded 1, one died before grading",
+      "scope": "official",
+      "outcome": "Dropped",
+      "sources": [
+        "~/Documents/Codex/2026-12-13/i-x20/work/playbook-spike/jobs"
+      ]
+    }
+  ]
+}
