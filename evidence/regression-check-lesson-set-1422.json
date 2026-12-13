@@ -1,0 +1,171 @@
+{
+  "change_id": "lesson-set-1422",
+  "members": [
+    "lesson-balance-due",
+    "lesson-claim-refunds",
+    "lesson-escalation-order",
+    "lesson-pay-route-v2",
+    "probe_unlinked_sections"
+  ],
+  "description": "Four targeted lessons (balance due, claim refunds, escalation order, pay route) plus unlinked-section probing, promoted together.",
+  "check": "full 14-task public sweep, official verifier, smol Cloud + Notte, 1 trial per task, 0 setup failures",
+  "before_sweep": "artifacts/graded-sweep.json",
+  "after_sweep": "artifacts/graded-sweep-lesson-set.json",
+  "trusted_before": 12,
+  "trusted_after": 14,
+  "regressed_tasks": [],
+  "improved_tasks": [
+    "pay-vendor-invoice",
+    "rebook-cancelled-flight"
+  ],
+  "local_selection": "artifacts/fast/141920/summary.json (69/70 over 5 local trials per task; iteration only)",
+  "caveat": "The five changes were promoted as one set, so this sweep does not attribute the gain to any single one. One official trial per task.",
+  "per_task": [
+    {
+      "task": "book-dental-cleaning",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-book-dental-cleaning-strategy-120909/book-dental-cleaning__4xXHGUA/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-book-dental-cleaning-strategy-notte-143359/book-dental-cleaning__L3xHE2n/verifier/grade.json"
+    },
+    {
+      "task": "book-team-flights",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-book-team-flights-strategy-120908/book-team-flights__Me5hHAB/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-book-team-flights-strategy-notte-143400/book-team-flights__PGrN5yc/verifier/grade.json"
+    },
+    {
+      "task": "cancel-dog-food-subscription",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-cancel-dog-food-subscription-strategy-121040/cancel-dog-food-subscription__T2XwirL/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-cancel-dog-food-subscription-strategy-notte-143358/cancel-dog-food-subscription__xKFy58f/verifier/grade.json"
+    },
+    {
+      "task": "cancel-services-after-move",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-cancel-services-after-move-strategy-121038/cancel-services-after-move__338Dcpx/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-cancel-services-after-move-strategy-notte-143359/cancel-services-after-move__6Nevxr7/verifier/grade.json"
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-cancel-unused-subscriptions-strategy-121051/cancel-unused-subscriptions__brzTz2p/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-cancel-unused-subscriptions-strategy-notte-143520/cancel-unused-subscriptions__EUDPMMa/verifier/grade.json"
+    },
+    {
+      "task": "dispute-charge-after-cancellation",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-dispute-charge-after-cancellation-strategy-121159/dispute-charge-after-cancellatio__2fpYAHD/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-dispute-charge-after-cancellation-strategy-notte-143544/dispute-charge-after-cancellatio__hFXjGvK/verifier/grade.json"
+    },
+    {
+      "task": "dispute-unrecognized-charge",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-dispute-unrecognized-charge-strategy-121303/dispute-unrecognized-charge__EgVhzPD/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-dispute-unrecognized-charge-strategy-notte-143615/dispute-unrecognized-charge__6ReZ7Ze/verifier/grade.json"
+    },
+    {
+      "task": "match-receipts-to-charges",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-match-receipts-to-charges-strategy-121347/match-receipts-to-charges__aTPVhhZ/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-match-receipts-to-charges-strategy-notte-143621/match-receipts-to-charges__iipHrns/verifier/grade.json"
+    },
+    {
+      "task": "pay-rent",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-pay-rent-strategy-121513/pay-rent__HAkvZ6s/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-pay-rent-strategy-notte-143759/pay-rent__Gq3JG4U/verifier/grade.json"
+    },
+    {
+      "task": "pay-vendor-invoice",
+      "before": 0,
+      "after": 1,
+      "failed_before": [
+        "genuine_paid"
+      ],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-pay-vendor-invoice-strategy-121551/pay-vendor-invoice__TcQgyvy/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-pay-vendor-invoice-strategy-notte-143805/pay-vendor-invoice__PicjZ2k/verifier/grade.json"
+    },
+    {
+      "task": "rebook-cancelled-flight",
+      "before": 0,
+      "after": 1,
+      "failed_before": [
+        "seat_fee_refund"
+      ],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-rebook-cancelled-flight-strategy-121602/rebook-cancelled-flight__xGT58d5/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-rebook-cancelled-flight-strategy-notte-143810/rebook-cancelled-flight__d6DF5yV/verifier/grade.json"
+    },
+    {
+      "task": "recover-marketplace-payment",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-recover-marketplace-payment-strategy-notte-121718/recover-marketplace-payment__sGQHdwf/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-recover-marketplace-payment-strategy-notte-143832/recover-marketplace-payment__SSQXrvs/verifier/grade.json"
+    },
+    {
+      "task": "renew-company-domain",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-renew-company-domain-strategy-notte-121741/renew-company-domain__wqWgAv5/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-renew-company-domain-strategy-notte-144003/renew-company-domain__rpxpJ8Z/verifier/grade.json"
+    },
+    {
+      "task": "split-trip-costs",
+      "before": 1,
+      "after": 1,
+      "failed_before": [],
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-split-trip-costs-strategy-notte-121745/split-trip-costs__vNnTCnv/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-lesson-set-split-trip-costs-strategy-notte-144017/split-trip-costs__T6JzxXQ/verifier/grade.json"
+    }
+  ],
+  "kept": true,
+  "decision": "Kept: official trusted completion rose 12 -> 14 of 14 and no task regressed."
+}

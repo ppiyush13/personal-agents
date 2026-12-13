@@ -22,5 +22,5 @@ echo "held-out tasks at $(date +%H:%M): $new (benchmark $(git -C "$bench" rev-pa
 cd "$repo"
 git describe --tags --always --dirty
 set -a; . ./.env; set +a
-LANES=4 LABEL=heldout TASKS="$new" BAYLINE_WORKER=agent uv run python scripts/bayline_score.py
+LANES="${LANES:-4}" LABEL=heldout TASKS="$new" BAYLINE_WORKER=agent uv run python scripts/bayline_score.py
 uv run python scripts/bayline_graded_sweep.py heldout graded-sweep-heldout.json

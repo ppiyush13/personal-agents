@@ -32,7 +32,7 @@
       "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
       "evidence": [
         "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
-        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+        "artifacts/regression-check-lesson-set-1422.json (official 14-task Notte sweep, 12 -> 14 of 14)"
       ]
     },
     {
@@ -43,7 +43,7 @@
       "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
       "evidence": [
         "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
-        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+        "artifacts/regression-check-lesson-set-1422.json (official 14-task Notte sweep, 12 -> 14 of 14)"
       ]
     },
     {
@@ -54,7 +54,7 @@
       "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
       "evidence": [
         "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
-        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+        "artifacts/regression-check-lesson-set-1422.json (official 14-task Notte sweep, 12 -> 14 of 14)"
       ]
     },
     {
@@ -65,7 +65,7 @@
       "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
       "evidence": [
         "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
-        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+        "artifacts/regression-check-lesson-set-1422.json (official 14-task Notte sweep, 12 -> 14 of 14)"
       ]
     },
     {
@@ -75,7 +75,7 @@
       "description": "Show the agent signed-in site sections that exist but are not linked from the page.",
       "evidence": [
         "local: cancel-services-after-move 7/10 without, 10/10 with (artifacts/fast/)",
-        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+        "artifacts/regression-check-lesson-set-1422.json (official 14-task Notte sweep, 12 -> 14 of 14)"
       ]
     }
   ],

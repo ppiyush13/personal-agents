@@ -48,6 +48,7 @@ def main() -> None:
         "promoted_changes": [a["change_id"] for it in iterations for a in it["attempts"]
                              if a["promoted"] and a["change_id"] not in reverted],
         "reverted_after_full_sweep": sorted(reverted),
+        "kept_after_full_sweep": [m for c in checks if c["kept"] for m in c.get("members", [c["change_id"]])],
         "regression_checks": checks,
         "rejected_changes": [a["change_id"] for it in iterations for a in it["attempts"]
                              if not a["promoted"]],

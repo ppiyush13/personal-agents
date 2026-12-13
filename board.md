@@ -92,3 +92,28 @@ Docker evals, stopped at 11:18 on request and incomplete: playbook-off canary 1 
 - **Infrastructure**: Pinggy started refusing new tunnels at about 12:30, which invalidated one sweep (files renamed `…-INVALID-tunnel-outage`). The lanes now use Cloudflare quick tunnels through `cloudflared`. The sandbox-local browser was tried for fix rounds and dropped: it could not resolve the tunnel host from smol Cloud and was slower.
 - `make demo` passed again at 12:51 on the new tunnel (`artifacts/demo/125142`).
 - Held-out tasks: not run. They unlock at 3:45 p.m.
+
+## Update at 2:25 p.m. PT — Photon, new task, held-out scheduled
+
+- **`make demo` re-verified** at 14:14 and 14:17 on the frozen build: reward 1, trusted 1, 0 cents,
+  confirmation `BL-08X2EO`. Latest TraceRoot run `cmxmej4rn0bigtay1jtaqk00e` is linked in
+  `SUBMISSION.md` section 5.
+- **Photon**: after `/__grade` returns 1, the host texts the confirmation, spend and trace link to
+  Kai on WhatsApp (`src/personal_agent/photon.py`, wired into `scripts/bayline_demo.py`). The key
+  never enters the sandbox and a failed send never fails the demo; `summary.json` records the
+  message id. Verified live: `photon.sent: true`, message `pho_msg_...`.
+- **New task for criterion 02 (option 04)**: `docs/task-proposal.md` — `pause-meal-kit-while-
+  travelling`, a temporary pause with date arithmetic and pause/skip/cancel/discount decoys.
+- **Held-out**: scheduled job `aut_2716301c…` runs `scripts/heldout_run.sh` at 15:44; it waits for
+  the six tasks, scores them once, imports traces and writes `artifacts/graded-sweep-heldout.json`.
+- **Public score unchanged** at 12/14; no agent, policy or playbook change in this window.
+
+## Update at 2:45 p.m. PT — official public score 14/14
+
+- **Official public score: 14/14 trusted** (`artifacts/graded-sweep-lesson-set.json`), up from 12/14. General agent, smol Cloud, Notte, Harbor's official verifier, one trial per task, no setup failures, 8 min 31 s at four lanes.
+- **What changed**: four targeted lessons (pay the exact balance due, claim refunds owed, escalate in the rules' order, pay through the invoice's own route) plus unlinked-section probing, promoted as one set. They were chosen with a new local fast sweep (`scripts/bayline_fast.py`, all 14 chores in about 40 s, iteration only): 69/70 over five local trials per task against 85% for the previous playbook. Record: `artifacts/regression-check-lesson-set-1422.json`.
+- **Dark-pattern lessons were tested and dropped**: a compact version scored 35/42 locally and the full catalogue 36/42 against a 34/42 baseline, and neither fixed a failing chore.
+- **Discarded runs**: the 14:22 official sweep collided with another session using the same lanes and is marked `INVALID-lane-collision`. Earlier single-lesson sweeps (11/14, 12/14) are in `artifacts/improve.json` as reverted.
+- **Other models, local only**: stock Codex CLI with `gpt-6.2-astra` scored 12/14 without starter skills and 10/14 with them (branch `codex-local`); in 8 of the 14 no-skills runs it used `curl` and never opened the browser. An OpenAI backend for our own agent is being tested on branch `openai-model`.
+- **Tunnels**: Cloudflare quick tunnels are rate-limited. Lane 0 uses localhost.run and lanes 1 to 3 use Pinggy, which expires hourly.
+- Held-out tasks: not run. They unlock at 3:45 p.m.

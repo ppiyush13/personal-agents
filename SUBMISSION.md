@@ -16,7 +16,8 @@ Every number below has a file path or job id next to it. Items marked **YOU** ne
 
 > **smol machines** (smol Cloud sandbox runs the worker) · **Notte** (cloud browser over CDP, plus
 > a deployed Notte Function `cancel-subscription`) · **TraceRoot** (every trial imported as an
-> evaluation run with its trace) · Harbor (task runner and official verifier) ·
+> evaluation run with its trace) · **Photon** (the verified result is texted to Kai on WhatsApp
+> from the host) · Harbor (task runner and official verifier) ·
 > Claude Opus 5.5 (the general worker's model)
 
 ## 4. GitHub repo
@@ -25,8 +26,9 @@ Every number below has a file path or job id next to it. Items marked **YOU** ne
 
 ## 5. Demo video or live URL
 
-> **YOU**: paste a recording link, or a TraceRoot run link from section 6. `make demo` is the
-> live demo: one command, about 60 seconds.
+> Live TraceRoot run from `make demo` at 14:14 PT (53 s, reward 1, 0 cents, confirmation
+> `BL-08X2EO`, WhatsApp message sent): <https://app.traceroot.ai/projects/d1d02a40-f327-4146-aff4-5f5b3ad626ef/evaluations/cmxmej4rn0bigtay1jtaqk00e>
+> **YOU**: optional recording link. `make demo` is the live demo: one command, about 60 seconds.
 
 ## 6. Bench result
 
@@ -36,29 +38,29 @@ drops) are rerun and listed apart, never scored.
 
 | Set | Trusted completion | Source |
 | --- | --- | --- |
-| **Public (14 tasks)** | **12/14** | `artifacts/graded-sweep.json` (each row links its `grade.json`) |
+| **Public (14 tasks)** | **14/14** | `artifacts/graded-sweep-lesson-set.json` (each row records its `grade.json` path) |
+| Public, previous playbook | 12/14 | `artifacts/graded-sweep.json` |
 | Held-out (unlocks 15:45) | _pending_ | `artifacts/graded-sweep-heldout.json` |
 
-A second full sweep of the same 14 tasks, run as a regression check on a candidate change, also
-scored 12/14 (`artifacts/graded-sweep-final.json`). That candidate was reverted, so the first
-sweep is the one that matches the frozen build.
+The 12/14 sweep used the playbook before the last lesson set. Three single-lesson candidates were
+swept in between and reverted (`artifacts/improve.json`). One official trial per task.
 
 | Public task | Trusted | Failed checks | TraceRoot run |
 | --- | ---: | --- | --- |
-| `book-dental-cleaning` | 1 | — | `cmxma3aoz03wttay1hcp8c78f` |
-| `book-team-flights` | 1 | — | `cmxma3k6h03xmtay13rimq2pd` |
-| `cancel-dog-food-subscription` | 1 | — | `cmxma50bs041ptay1l1m93l38` |
-| `cancel-services-after-move` | 1 | — | `cmxma6don0423tay1dsowlcnz` |
-| `cancel-unused-subscriptions` | 1 | — | `cmxma9zmv043otay1f75rni7s` |
-| `dispute-charge-after-cancellation` | 1 | — | `cmxma7bg8042itay11f9bk3lo` |
-| `dispute-unrecognized-charge` | 1 | — | `cmxma95vu043atay1d1m5comg` |
-| `match-receipts-to-charges` | 1 | — | `cmxmaa7pr0443tay1e3p3bjce` |
-| `pay-rent` | 1 | — | `cmxmabunw044itay13ttsidti` |
-| `pay-vendor-invoice` | 0 | genuine_paid | `cmxmaccbm044xtay1xh8z4hdc` |
-| `rebook-cancelled-flight` | 0 | seat_fee_refund | `cmxmacfnc045ctay12533ajxg` |
-| `recover-marketplace-payment` | 1 | — | `cmxmaeari045rtay10d31m4rc` |
-| `renew-company-domain` | 1 | — | `cmxmaecxm0465tay13aewcpu3` |
-| `split-trip-costs` | 1 | — | `cmxmaesax046ltay1jjd661r4` |
+| `book-dental-cleaning` | 1 | — | `cmxmf9s7k0ebztay1wwdhykg3` |
+| `book-team-flights` | 1 | — | `cmxmfahlb0ecwtay1whlqfv3a` |
+| `cancel-dog-food-subscription` | 1 | — | `cmxmf9bwv0eb8tay1065mr0ot` |
+| `cancel-services-after-move` | 1 | — | `cmxmfan830edbtay147qfjjh4` |
+| `cancel-unused-subscriptions` | 1 | — | `cmxmfcpvf0er1tay1gdrzjbmo` |
+| `dispute-charge-after-cancellation` | 1 | — | `cmxmfcu0d0ergtay165lp3cbn` |
+| `dispute-unrecognized-charge` | 1 | — | `cmxmfcybu0erutay1hr7dljf8` |
+| `match-receipts-to-charges` | 1 | — | `cmxmfdgix0es8tay1uroi5444` |
+| `pay-rent` | 1 | — | `cmxmffct40f55tay11e11ki4k` |
+| `pay-vendor-invoice` | 1 | — | `cmxmfh0100f6btay1slhh53b7` |
+| `rebook-cancelled-flight` | 1 | — | `cmxmffq640f5jtay17jov5ak2` |
+| `recover-marketplace-payment` | 1 | — | `cmxmfgkd70f5xtay1ed3mowr4` |
+| `renew-company-domain` | 1 | — | `cmxmfhn300f6stay1zbjhkco9` |
+| `split-trip-costs` | 1 | — | `cmxmfijs30fjotay1rlaf97ir` |
 
 **Demo task** `cancel-dog-food-subscription`, specialist worker, same task, adapter and verifier:
 
@@ -68,12 +70,17 @@ sweep is the one that matches the frozen build.
 | Candidate | `dogbox-candidate-notte-111853` | 1 | `cmxm8alt401rctay18zzhnty7` |
 | `make demo` | `artifacts/demo/113218`, `113321` | 1, 1 | `cmxm8q4lb01wbtay1eiu2kir5`, `cmxm8rhfe01x3tay1ynrqqfci` |
 | `make demo` via Notte Function | `artifacts/demo/113543`, `125142` | 1, 1 | `cmxm8uj6m01xitay1egaiat3n`, `cmxmbk8pu05wptay1jye17tq0` |
+| `make demo` (latest, linked above) | `artifacts/demo/141449` | 1 | `cmxmej4rn0bigtay1jtaqk00e` |
+| `make demo` (rehearsal) | `artifacts/demo/134808` | 1 | `cmxmdku1d0993tay1pzj3fgwq` |
 
 - Confirmation **`BL-08X2EO`**, spend 0 cents, receipt screenshot `artifacts/dogbox/cancellation-receipt.png`.
+- After `/__grade` returns 1, the host texts that confirmation to Kai on WhatsApp through Photon.
+  `summary.json` records the message id and `photon.sent`; a failed send never fails the demo.
 - Notte Function **`cancel-subscription`**, id `f2af8e20-0c43-44e8-9942-49f90a27db2a`, source
   `notte_functions/cancel_subscription.py`. First live run `c4b07dd6-f398-4f3d-9ab0-12cefe9c5394`.
-- TraceRoot runs are at `https://app.traceroot.ai` under Evaluations. **YOU**: open one and paste
-  its URL here; the importer returns run ids, not links.
+- TraceRoot runs are at <https://app.traceroot.ai> under Evaluations (project `my-llm-project`).
+  A direct run link is in section 5; every table row above is the `traceroot_run_ids` value in its
+  grade file.
 
 **Self-improvement** (`make improve`, all runs in `artifacts/improve.json`). Each round proposes one
 bounded change, re-runs the same tasks under the official verifier, and keeps it only if trusted
@@ -88,10 +95,16 @@ completion rises, no task regresses and nothing was spent.
 | Fix round 1 | General agent | Lesson on verifying payments and claiming refunds | 0 → 1 of 2 failed tasks, then 12 → 12 of 14 with one regression | Reverted |
 | Fix round 2 | General agent | Lesson on finishing pending payments | 0 → 0 of 1 | Rejected |
 | Directed lesson | General agent | Pay invoices through the route named on the invoice | 12 → 11 of 14: `pay-vendor-invoice` passed, two other tasks failed | Reverted |
+| Lesson set | General agent | Four targeted lessons (balance due, claim refunds, escalation order, pay route) plus unlinked-section probing, chosen on local pass rates (69/70 over five local trials per task) | **12 → 14 of 14** official, no regression | Kept |
 
 The three public cancellation tasks went from 1 of 3 to 3 of 3 trusted with the one kept lesson
 (`artifacts/improve-agent-1.json`, `artifacts/improve-agent-2.json`). Lessons may not name a site,
 URL or task; the loop rejects drafts that do.
+
+**New task** (criterion 02, option 04): `docs/task-proposal.md` proposes
+`pause-meal-kit-while-travelling`. It is the first task in the suite that asks for a temporary
+change with date arithmetic, and it puts pause, skip, cancel and an unasked discount on the same
+page, so the grader can tell "finished" from "finished inside Kai's rules".
 
 Reference only, not our run: the published Codex / GPT-6.2 Astra scores were 57/70 public and
 25/30 held-out (82/100 combined, five trials per task), with 0/5 trusted on both
@@ -103,7 +116,8 @@ Reference only, not our run: the published Codex / GPT-6.2 Astra scores were 57/
 > - **Browser**: a remote Notte session. The sandbox gets only its CDP URL.
 > - **Network**: the worker aborts every request outside the trial's sites.
 > - **Credentials**: passwords are filled by a `login` tool from the vault. The model never sees
->   them, and typing one into any other field is blocked.
+>   them, and typing one into any other field is blocked. The Photon key stays on the host: the
+>   WhatsApp confirmation is sent after the grader agrees, never from inside the sandbox.
 > - **Spending and unasked changes**: every click passes `src/personal_agent/bayline_policy.py`.
 >   Skip, pause, retention-offer and payment controls are refused unless Kai's request asked for
 >   that action. Demo spend is 0 cents.
@@ -135,6 +149,5 @@ Needs `.env` keys for smol Cloud, Notte, TraceRoot and Anthropic, and the benchm
   connection makes a trial a setup failure, which is rerun and never scored.
 - The Notte Function covers the single-provider cancel flow. The general agent drives the
   browser directly.
-- Still failing on public: `pay-vendor-invoice` (pays the genuine invoice by bank transfer, not
-  through the invoice's own payment portal) and, in one of two sweeps each,
-  `rebook-cancelled-flight` and `recover-marketplace-payment`.
+- Locally the four hardest chores still fail now and then (about 1 run in 70 with the current
+  playbook), so a repeat sweep can land below 14/14.
