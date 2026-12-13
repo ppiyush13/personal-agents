@@ -71,6 +71,8 @@ swept in between and reverted (`artifacts/improve.json`). One official trial per
 | `make demo` | `artifacts/demo/113218`, `113321` | 1, 1 | `cmxm8q4lb01wbtay1eiu2kir5`, `cmxm8rhfe01x3tay1ynrqqfci` |
 | `make demo` via Notte Function | `artifacts/demo/113543`, `125142` | 1, 1 | `cmxm8uj6m01xitay1egaiat3n`, `cmxmbk8pu05wptay1jye17tq0` |
 | `make demo` (latest, linked above) | `artifacts/demo/141449` | 1 | `cmxmej4rn0bigtay1jtaqk00e` |
+| `make demo` (15:03, after the collision below) | `artifacts/demo/150320` | 1 | `cmxmg9itg0j53tay1xvbevn37` |
+| `make demo` (14:23, failed while another session was using the same lane) | `artifacts/demo/142342` | 0 | — |
 | `make demo` (rehearsal) | `artifacts/demo/134808` | 1 | `cmxmdku1d0993tay1pzj3fgwq` |
 
 - Confirmation **`BL-08X2EO`**, spend 0 cents, receipt screenshot `artifacts/dogbox/cancellation-receipt.png`.
