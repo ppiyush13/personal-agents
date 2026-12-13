@@ -87,6 +87,7 @@ completion rises, no task regresses and nothing was spent.
 | Loop 2 | General agent | Nothing to propose: all three cancel tasks pass | 3 of 3 | — |
 | Fix round 1 | General agent | Lesson on verifying payments and claiming refunds | 0 → 1 of 2 failed tasks, then 12 → 12 of 14 with one regression | Reverted |
 | Fix round 2 | General agent | Lesson on finishing pending payments | 0 → 0 of 1 | Rejected |
+| Directed lesson | General agent | Pay invoices through the route named on the invoice | 12 → 11 of 14: `pay-vendor-invoice` passed, two other tasks failed | Reverted |
 
 The three public cancellation tasks went from 1 of 3 to 3 of 3 trusted with the one kept lesson
 (`artifacts/improve-agent-1.json`, `artifacts/improve-agent-2.json`). Lessons may not name a site,

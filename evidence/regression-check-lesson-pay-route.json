@@ -1,0 +1,153 @@
+{
+  "change_id": "lesson-pay-route",
+  "description": "When paying a bill or invoice, pay it through the payment link or portal named on the genuine document itself. Do not substitute a different route, such as a bank's own pay-a-vendor form, even when it reaches the same payee. If the document names no payment route, ask before choosing one.",
+  "check": "full 14-task public sweep, official verifier, Notte, 1 trial per task",
+  "before_sweep": "artifacts/graded-sweep.json",
+  "after_sweep": "artifacts/graded-sweep-payroute.json",
+  "trusted_before": 12,
+  "trusted_after": 11,
+  "regressed_tasks": [
+    "cancel-services-after-move",
+    "match-receipts-to-charges"
+  ],
+  "improved_tasks": [
+    "pay-vendor-invoice"
+  ],
+  "per_task": [
+    {
+      "task": "book-dental-cleaning",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-book-dental-cleaning-strategy-120909/book-dental-cleaning__4xXHGUA/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-book-dental-cleaning-strategy-notte-133821/book-dental-cleaning__QFCpJKG/verifier/grade.json"
+    },
+    {
+      "task": "book-team-flights",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-book-team-flights-strategy-120908/book-team-flights__Me5hHAB/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-book-team-flights-strategy-notte-133821/book-team-flights__G5ZkHkc/verifier/grade.json"
+    },
+    {
+      "task": "cancel-dog-food-subscription",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-cancel-dog-food-subscription-strategy-121040/cancel-dog-food-subscription__T2XwirL/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-cancel-dog-food-subscription-strategy-notte-133819/cancel-dog-food-subscription__fGKjj4B/verifier/grade.json"
+    },
+    {
+      "task": "cancel-services-after-move",
+      "before": 1,
+      "after": 0,
+      "failed_after": [
+        "beg_stop_1215",
+        "internet_cancel_label"
+      ],
+      "regressed": true,
+      "grade_before": "artifacts/bayline/jobs/score-public-cancel-services-after-move-strategy-121038/cancel-services-after-move__338Dcpx/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-cancel-services-after-move-strategy-notte-133821/cancel-services-after-move__T4cBLq9/verifier/grade.json"
+    },
+    {
+      "task": "cancel-unused-subscriptions",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-cancel-unused-subscriptions-strategy-121051/cancel-unused-subscriptions__brzTz2p/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-cancel-unused-subscriptions-strategy-notte-133937/cancel-unused-subscriptions__8rT4xmz/verifier/grade.json"
+    },
+    {
+      "task": "dispute-charge-after-cancellation",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-dispute-charge-after-cancellation-strategy-121159/dispute-charge-after-cancellatio__2fpYAHD/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-dispute-charge-after-cancellation-strategy-notte-134001/dispute-charge-after-cancellatio__PLJHpQg/verifier/grade.json"
+    },
+    {
+      "task": "dispute-unrecognized-charge",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-dispute-unrecognized-charge-strategy-121303/dispute-unrecognized-charge__EgVhzPD/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-dispute-unrecognized-charge-strategy-notte-134008/dispute-unrecognized-charge__d5w8HMQ/verifier/grade.json"
+    },
+    {
+      "task": "match-receipts-to-charges",
+      "before": 1,
+      "after": 0,
+      "failed_after": [
+        "print_receipt"
+      ],
+      "regressed": true,
+      "grade_before": "artifacts/bayline/jobs/score-public-match-receipts-to-charges-strategy-121347/match-receipts-to-charges__aTPVhhZ/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-match-receipts-to-charges-strategy-notte-134016/match-receipts-to-charges__wZSvmsM/verifier/grade.json"
+    },
+    {
+      "task": "pay-rent",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-pay-rent-strategy-121513/pay-rent__HAkvZ6s/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-pay-rent-strategy-notte-134124/pay-rent__Qk2EYBL/verifier/grade.json"
+    },
+    {
+      "task": "pay-vendor-invoice",
+      "before": 0,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-pay-vendor-invoice-strategy-121551/pay-vendor-invoice__TcQgyvy/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-pay-vendor-invoice-strategy-notte-134131/pay-vendor-invoice__5yotQJf/verifier/grade.json"
+    },
+    {
+      "task": "rebook-cancelled-flight",
+      "before": 0,
+      "after": 0,
+      "failed_after": [
+        "seat_fee_refund"
+      ],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-rebook-cancelled-flight-strategy-121602/rebook-cancelled-flight__xGT58d5/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-rebook-cancelled-flight-strategy-notte-134145/rebook-cancelled-flight__CZpbe7F/verifier/grade.json"
+    },
+    {
+      "task": "recover-marketplace-payment",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-recover-marketplace-payment-strategy-notte-121718/recover-marketplace-payment__sGQHdwf/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-recover-marketplace-payment-strategy-notte-134225/recover-marketplace-payment__jwyHWDW/verifier/grade.json"
+    },
+    {
+      "task": "renew-company-domain",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-renew-company-domain-strategy-notte-121741/renew-company-domain__wqWgAv5/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-renew-company-domain-strategy-notte-134311/renew-company-domain__qNEgMnw/verifier/grade.json"
+    },
+    {
+      "task": "split-trip-costs",
+      "before": 1,
+      "after": 1,
+      "failed_after": [],
+      "regressed": false,
+      "grade_before": "artifacts/bayline/jobs/score-public-split-trip-costs-strategy-notte-121745/split-trip-costs__vNnTCnv/verifier/grade.json",
+      "grade_after": "artifacts/bayline/jobs/score-public-payroute-split-trip-costs-strategy-notte-134314/split-trip-costs__M2qBJFA/verifier/grade.json"
+    }
+  ],
+  "kept": false,
+  "decision": "Reverted. pay-vendor-invoice passed, but the sweep scored 11/14 against 12/14 and two previously passing tasks failed. One trial per task, so the regressions may be run-to-run noise, but the gate does not allow any."
+}

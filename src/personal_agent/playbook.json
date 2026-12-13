@@ -2,8 +2,7 @@
   "strategy": {
     "follow_explicit_cancel_link": true,
     "lessons": [
-      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
-      "When paying a bill or invoice, pay it through the payment link or portal named on the genuine document itself. Do not substitute a different route, such as a bank's own pay-a-vendor form, even when it reaches the same payee. If the document names no payment route, ask before choosing one."
+      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
     ]
   },
   "promoted": [
@@ -19,24 +18,16 @@
       "at": "2026-12-13T11:52:55",
       "description": "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
       "evidence": "artifacts/improve-agent-1.json"
-    },
-    {
-      "id": "lesson-pay-route",
-      "kind": "policy",
-      "at": "2026-12-13T13:45:00",
-      "description": "When paying a bill or invoice, pay it through the payment link or portal named on the genuine document itself. Do not substitute a different route, such as a bank's own pay-a-vendor form, even when it reaches the same payee. If the document names no payment route, ask before choosing one.",
-      "source": "human-directed, wording drafted by the agent",
-      "evidence": [
-        "artifacts/bayline/local-test/ (dev-only local runs; made before this exact wording)",
-        "artifacts/graded-sweep.json and artifacts/graded-sweep-final.json: pay-vendor-invoice failed genuine_paid in both",
-        "pending: artifacts/regression-check-lesson-pay-route.json (official 14-task sweep)"
-      ]
     }
   ],
   "reverted": [
     {
       "id": "lesson-122230",
       "evidence": "artifacts/regression-check-lesson-122230.json"
+    },
+    {
+      "id": "lesson-pay-route",
+      "evidence": "artifacts/regression-check-lesson-pay-route.json"
     }
   ]
 }
