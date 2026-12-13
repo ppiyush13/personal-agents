@@ -15,7 +15,9 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import shutil
+import subprocess
 import threading
 import time
 from datetime import datetime, timezone
@@ -32,6 +34,50 @@ LOCAL_TEST = ARTIFACTS / "bayline" / "local-test"
 HOSTED = ARTIFACTS / "bayline" / "hosted"
 DEMO = ARTIFACTS / "demo"
 CODEX = HOME / "Documents" / "Codex"
+
+ENV_FILE = HOME / ".hackathon-env"
+TRACE_CONTEXT = {"project": None, "base": None, "at": 0.0, "retry_after": 0.0, "error": None}
+
+
+def load_env() -> dict:
+    env = dict(os.environ)
+    if ENV_FILE.exists():
+        for line in ENV_FILE.read_text(errors="ignore").splitlines():
+            match = re.match(r"^export ([A-Z0-9_]+)=(.*)$", line.strip())
+            if not match:
+                continue
+            try:
+                env[match.group(1)] = shlex.split(match.group(2))[0]
+            except Exception:
+                pass
+    return env
+
+
+ENV = load_env()
+
+
+def traceroot_context() -> dict:
+    """Resolve the project id once so run ids can become trace links."""
+    now = time.time()
+    if TRACE_CONTEXT["project"] and now - TRACE_CONTEXT["at"] < 600:
+        return TRACE_CONTEXT
+    if now < TRACE_CONTEXT["retry_after"]:
+        return TRACE_CONTEXT
+    try:
+        proc = subprocess.run(
+            ["zsh", "-ic", "traceroot status --json"],
+            capture_output=True, text=True, env=ENV, timeout=25,
+        )
+        payload = json.loads((proc.stdout or "").strip())
+        TRACE_CONTEXT.update({
+            "project": payload.get("project_id"),
+            "base": payload.get("ui_base_url") or payload.get("host") or "https://app.traceroot.ai",
+            "at": now, "error": None,
+        })
+    except Exception as exc:
+        TRACE_CONTEXT.update({"at": now, "retry_after": now + 60, "error": f"{type(exc).__name__}: {exc}"})
+    return TRACE_CONTEXT
+
 
 PORT = int(os.environ.get("DASHBOARD_PORT", "13130"))
 SCAN_SECONDS = 10
@@ -155,6 +201,8 @@ def discover_jobs() -> list[Path]:
 
 def arm_for_job(name: str, path: Path) -> str:
     text = (name or "").lower()
+    if text.startswith("demo-") or text.startswith("dogbox-candidate"):
+        return "candidate-demo"
     for token in ARM_COLUMNS:
         if re.search(r"(^|[-_])" + re.escape(token) + r"($|[-_])", text):
             return token
@@ -245,7 +293,8 @@ def scan_jobs(score_arm_by_job: dict[str, str]):
                     "attempts": 1, "started": iso(started), "duration_s": duration,
                     "source": "official", "job_id": job_id, "trace_url": None,
                     "error": error,
-                    "_graded": False, "_finished": finished, "_job_path": str(job.resolve()),
+                    "_graded": False, "_finished": finished,
+                    "_job_path": str(job.resolve()), "_trial_path": str(trial.resolve()),
                 })
                 continue
 
@@ -275,6 +324,7 @@ def scan_jobs(score_arm_by_job: dict[str, str]):
                 "error": error,
                 "_graded": has_metric and trusted is not None,
                 "_finished": finished, "_job_path": str(job.resolve()),
+                "_trial_path": str(trial.resolve()),
             })
     return runs, pending
 
@@ -287,6 +337,8 @@ def normalize_score_arm(label: str) -> str:
     low = (label or "").strip().lower()
     if low == "public":
         return PUBLIC_SWEEP_ARM
+    if low == "public-final":
+        return "candidate"
     if low in ARM_COLUMNS:
         return low
     if low.startswith("score-"):
@@ -299,6 +351,8 @@ def scan_scores():
     if not SCORES.exists():
         return reports
     for path in sorted(SCORES.glob("*.json")):
+        if "invalid" in path.stem.lower():
+            continue
         data = load_json(path)
         if not isinstance(data, dict):
             continue
@@ -362,6 +416,7 @@ def merge_scores(runs: list[dict], reports: list[dict]) -> list[dict]:
                 candidates = by_job[resolved]
                 matched = next((r for r in candidates if r["task"] == task), candidates[0])
                 matched["arm"] = arm
+                matched["_trace_ids"] = result.get("traceroot_run_ids") or matched.get("_trace_ids") or []
             if matched is None:
                 valid = bool(result.get("valid", True))
                 trusted = as_int(result.get("trusted_completion"))
@@ -378,6 +433,7 @@ def merge_scores(runs: list[dict], reports: list[dict]) -> list[dict]:
                     "_graded": valid and trusted is not None,
                     "_finished": report["started"],
                     "_job_path": resolved or report["_file"],
+                    "_trace_ids": result.get("traceroot_run_ids") or [],
                 }
                 runs.append(matched)
                 if resolved:
@@ -624,8 +680,9 @@ def shot_url(path: Path) -> str | None:
 
 def build_live() -> dict:
     empty = {
-        "run_id": None, "task": None, "state": None, "screenshots": [],
-        "notte_viewer": None, "confirmation": None, "spend_cents": None, "video": None,
+        "run_id": None, "task": None, "state": None, "summary": None,
+        "screenshots": [], "notte_viewer": None, "confirmation": None,
+        "spend_cents": None, "video": None, "last_success": None,
     }
     if not DEMO.exists():
         return empty
@@ -685,16 +742,114 @@ def build_live() -> dict:
     state = status.get("state") or summary.get("state") or ("done" if summary.get("passed") else None)
     task = meta.get("task") or summary.get("task") or status.get("task")
 
+    last_success = None
+    for directory in reversed(dirs):
+        previous = as_dict(load_json(directory / "status.json"))
+        previous_summary = as_dict(load_json(directory / "summary.json"))
+        if str(previous.get("state") or "").lower() != "done" and not previous_summary.get("passed"):
+            continue
+        previous_confirmations = previous.get("confirmations") or []
+        last_success = {
+            "run_id": directory.name,
+            "confirmation": (
+                previous_summary.get("confirmation")
+                or previous.get("confirmation")
+                or (previous_confirmations[0] if previous_confirmations else None)
+            ),
+            "at": iso(file_time(directory / "status.json")),
+        }
+        break
+
     return {
         "run_id": latest.name,
         "task": task,
         "state": state,
+        "summary": status.get("summary") or summary.get("summary"),
         "screenshots": screenshots,
         "notte_viewer": viewer,
         "confirmation": confirmation,
         "spend_cents": as_int(spend),
         "video": video,
+        "last_success": last_success,
     }
+
+
+# ---------------------------------------------------------------------------
+# per-chore evidence: latest official trace + Notte session
+
+
+def _trial_links(run: dict) -> dict:
+    trial_path = run.get("_trial_path")
+    if not trial_path:
+        return {}
+    return as_dict(load_json(Path(trial_path) / "verifier" / "links.json"))
+
+
+def build_evidence(runs: list[dict], order: list[str]) -> list[dict]:
+    context = traceroot_context()
+    base = (context.get("base") or "https://app.traceroot.ai").rstrip("/")
+    project = context.get("project")
+    evidence = []
+    oldest = datetime.min.replace(tzinfo=timezone.utc)
+    for task in order:
+        candidates = [
+            r for r in runs
+            if r["task"] == task and r["source"] == "official"
+            and r.get("_graded") and r.get("trusted_completion") is not None
+        ]
+        if not candidates:
+            evidence.append({
+                "task": task, "arm": None, "ok": None, "at": None,
+                "job_id": None, "trace_url": None,
+                "notte_session": None, "notte_viewer": None,
+            })
+            continue
+
+        # Match the headline: use the public-sweep run for each chore when it
+        # exists, then fall back to any official run with trace evidence.
+        sweep_runs = [r for r in candidates if r.get("arm") == PUBLIC_SWEEP_ARM]
+        if sweep_runs:
+            candidates = sweep_runs
+
+        ordered = sorted(candidates, key=lambda r: r.get("_finished") or oldest, reverse=True)
+        chosen = None
+        chosen_links = None
+        # Prefer the newest run that has both a trace id and a Notte session.
+        for run in ordered:
+            links = _trial_links(run)
+            if run.get("_trace_ids") and links.get("notte.viewer_url"):
+                chosen, chosen_links = run, links
+                break
+        if chosen is None:
+            for run in ordered:
+                if run.get("_trace_ids"):
+                    chosen, chosen_links = run, _trial_links(run)
+                    break
+        if chosen is None:
+            for run in ordered:
+                links = _trial_links(run)
+                if links.get("notte.viewer_url"):
+                    chosen, chosen_links = run, links
+                    break
+        if chosen is None:
+            chosen = ordered[0]
+            chosen_links = _trial_links(chosen)
+
+        trace_ids = chosen.get("_trace_ids") or []
+        trace_url = None
+        if project and base and trace_ids:
+            trace_url = f"{base}/projects/{project}/evaluations/{trace_ids[0]}"
+        evidence.append({
+            "task": task,
+            "arm": chosen.get("arm"),
+            "ok": chosen.get("trusted_completion") == 1,
+            "at": iso(chosen.get("_finished")),
+            "job_id": chosen.get("job_id"),
+            "trace_url": trace_url,
+            "notte_session": chosen_links.get("notte.session_id"),
+            "notte_viewer": chosen_links.get("notte.viewer_url"),
+        })
+    return evidence
 
 
 # ---------------------------------------------------------------------------
@@ -723,6 +878,7 @@ def build_snapshot() -> dict:
         "grader": build_grader(reports, runs, pending),
         "proposals": build_proposals(),
         "live": build_live(),
+        "evidence": build_evidence(runs, order),
     }
 
 

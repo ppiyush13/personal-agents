@@ -1,4 +1,9 @@
-"""Run the DogBox cancellation once on the full stack and collect the evidence."""
+"""Run the DogBox cancellation on the full stack and collect the evidence.
+
+A transient cloud failure (a dropped tunnel, a Notte Function that ends unverified) is retried
+once on the host; the world is reset before every attempt, so a retry is a clean run. The chosen
+attempt is the one the published evidence comes from.
+"""
 
 from __future__ import annotations
 
@@ -15,9 +20,30 @@ REPO = Path(__file__).resolve().parents[1]
 WORK = Path(os.environ.get("BAYLINE_WORK", Path.home() / "Documents/Codex/2026-12-13/i-x20/work"))
 TASK = "cancel-dog-food-subscription"
 EVIDENCE = ("cancellation-receipt.png", "account-after.png", "kai-report.png", "status.json")
+ATTEMPTS = int(os.environ.get("DEMO_ATTEMPTS", "2"))
 
 
-def main() -> int:
+def _notify(summary: dict, trace_url: str) -> dict:
+    """Tell Kai on Photon. Runs on the host; a failure here never fails the demo."""
+    try:
+        from personal_agent.photon import notify_done, notify_failed
+    except Exception as error:  # pragma: no cover - import guard
+        return {"sent": False, "reason": f"import failed: {type(error).__name__}"}
+    if summary["passed"]:
+        note = notify_done(
+            TASK,
+            confirmation=summary.get("confirmation") or "",
+            spend_cents=int(summary.get("spend_cents") or 0),
+            trace_url=trace_url,
+        )
+    else:
+        failed = ", ".join(summary["grade"].get("failed") or []) or "verifier did not pass"
+        note = notify_failed(TASK, reason=f"Failed checks: {failed}.")
+    return note.as_dict()
+
+
+def attempt() -> tuple[dict, Path]:
+    """One trial, its evidence directory, and the summary the grader produced."""
     run = subprocess.run(
         ["bash", str(REPO / "scripts/bayline_trial.sh"), TASK, "candidate", "demo"],
         check=True, stdout=subprocess.PIPE, text=True,
@@ -72,9 +98,45 @@ def main() -> int:
         "traceroot_host": os.environ.get("TRACEROOT_HOST_URL", "https://app.traceroot.ai"),
         "traceroot_run_ids": run_ids,
     }
+    return summary, out
+
+
+def main() -> int:
+    summaries: list[dict[str, object]] = []
+    summary: dict = {}
+    out = REPO / "artifacts" / "demo"
+    for index in range(max(1, ATTEMPTS)):
+        summary, out = attempt()
+        summaries.append(
+            {
+                "job": summary["job"],
+                "passed": summary["passed"],
+                "evidence": str(out.relative_to(REPO)),
+            }
+        )
+        if summary["passed"] and summary["traceroot_run_ids"]:
+            break
+        if index + 1 < ATTEMPTS:
+            print(f"attempt {index + 1} failed; retrying once on a clean world", file=sys.stderr)
+
+    run_ids = summary["traceroot_run_ids"]
+    trace_url = ""
+    if run_ids:
+        host = summary["traceroot_host"].rstrip("/")
+        project = os.environ.get("TRACEROOT_PROJECT_ID", "")
+        trace_url = f"{host}/projects/{project}/evaluations/{run_ids[0]}" if project else host
+    summary["attempts"] = summaries
+    summary["photon"] = _notify(summary, trace_url)
     (out / "summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
     shutil.copy2(out / "summary.json", REPO / "artifacts/demo/latest.json")
-    print(json.dumps({k: summary[k] for k in ("passed", "confirmation", "job", "traceroot_run_ids")}))
+    print(
+        json.dumps(
+            {
+                **{k: summary[k] for k in ("passed", "confirmation", "job", "traceroot_run_ids")},
+                "photon_sent": summary["photon"]["sent"],
+            }
+        )
+    )
     print(f"evidence: {out.relative_to(REPO)}")
     return 0 if summary["passed"] and run_ids else 1
 

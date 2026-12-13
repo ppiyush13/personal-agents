@@ -29,3 +29,6 @@ tools/replay/data/
 # account and promo-code notes stay local
 CREDITS.md
 docs/04-credits.pdf
+
+# agent worktrees
+.claude/

@@ -61,7 +61,7 @@ Open a BuilderBase ticket or ask in Discord `#personal-agents-hackathon` — not
 | **smol machines** | Isolated microVM with its own kernel; your agent runs there, sandboxed | `smolvm machine run --net --image alpine -- uname -a` · [docs](https://smolmachines.com/docs/local) |
 | **Notte** | A real browser your agent drives — live view, replays, vaults, its own email/phone/2FA | [docs](https://docs.notte.cc/) · [console](https://console.notte.cc) |
 | **traceroot** | Traces and evals: every model/tool call, detectors, offline evals, a CLI | [docs](https://traceroot.ai/docs) |
-| **Photon** | Messaging | credits in Resources |
+| **Photon** | The verified result is texted to Kai on WhatsApp from the host | `src/personal_agent/photon.py` |
 | **Primitive** | Email | credits in Resources |
 | **OpenAI** | Models | $100 at check-in |
 
