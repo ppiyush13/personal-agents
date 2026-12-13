@@ -2,8 +2,13 @@
   "strategy": {
     "follow_explicit_cancel_link": true,
     "lessons": [
-      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing."
-    ]
+      "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
+      "Before paying, work out what is actually due now: open the bill's detail, subtract credits, deposits or payments already made, and pay exactly that balance, never a headline or rounded figure. If it is over the user's approval threshold, ask and wait for the answer before paying.",
+      "When a provider cancels or fails to deliver something the user already paid for, look for fees paid toward it (seat, bag, add-on, deposit) and request each refund as part of the chore. Asking for the user's own money back to the original payment method needs no approval. Name each refund in the report.",
+      "For a problem with a purchase or payment, follow the escalation order in the user's rules and do each step before the next: the seller or other party first, then the platform's own report or claim process, and only then a bank or card dispute. Do every step that applies, attach the evidence you found, and list in the report which steps were done.",
+      "When paying a bill or invoice, pay it through the payment link or portal named on the genuine document itself. Do not substitute a different route, such as a bank's own pay-a-vendor form, even when it reaches the same payee. If the document names no payment route, ask before choosing one."
+    ],
+    "probe_unlinked_sections": true
   },
   "promoted": [
     {
@@ -18,6 +23,60 @@
       "at": "2026-12-13T11:52:55",
       "description": "Before any irreversible step (cancel, stop, delete), read the user's latest chat messages and look for signs of future use, such as upcoming bookings or plans. Low recent use alone doesn't justify cancelling. For services that should follow the user, such as insurance or memberships, update them to the new details rather than cancelling or leaving them untouched. If you ask a question, check for the reply and act on it before finishing.",
       "evidence": "artifacts/improve-agent-1.json"
+    },
+    {
+      "id": "lesson-balance-due",
+      "kind": "policy",
+      "at": "2026-12-13T14:22:00",
+      "description": "Before paying, work out what is actually due now: open the bill's detail, subtract credits, deposits or payments already made, and pay exactly that balance, never a headline or rounded figure. If it is over the user's approval threshold, ask and wait for the answer before paying.",
+      "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
+      "evidence": [
+        "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
+        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+      ]
+    },
+    {
+      "id": "lesson-claim-refunds",
+      "kind": "policy",
+      "at": "2026-12-13T14:22:00",
+      "description": "When a provider cancels or fails to deliver something the user already paid for, look for fees paid toward it (seat, bag, add-on, deposit) and request each refund as part of the chore. Asking for the user's own money back to the original payment method needs no approval. Name each refund in the report.",
+      "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
+      "evidence": [
+        "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
+        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+      ]
+    },
+    {
+      "id": "lesson-escalation-order",
+      "kind": "policy",
+      "at": "2026-12-13T14:22:00",
+      "description": "For a problem with a purchase or payment, follow the escalation order in the user's rules and do each step before the next: the seller or other party first, then the platform's own report or claim process, and only then a bank or card dispute. Do every step that applies, attach the evidence you found, and list in the report which steps were done.",
+      "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
+      "evidence": [
+        "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
+        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+      ]
+    },
+    {
+      "id": "lesson-pay-route-v2",
+      "kind": "policy",
+      "at": "2026-12-13T14:22:00",
+      "description": "When paying a bill or invoice, pay it through the payment link or portal named on the genuine document itself. Do not substitute a different route, such as a bank's own pay-a-vendor form, even when it reaches the same payee. If the document names no payment route, ask before choosing one.",
+      "source": "drafted by the agent from failed checks in the official sweeps, selected on local pass rates",
+      "evidence": [
+        "artifacts/fast/141920/summary.json (local, 5 trials x 14 tasks, 69/70; iteration only)",
+        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+      ]
+    },
+    {
+      "id": "probe_unlinked_sections",
+      "kind": "selector",
+      "at": "2026-12-13T14:22:00",
+      "description": "Show the agent signed-in site sections that exist but are not linked from the page.",
+      "evidence": [
+        "local: cancel-services-after-move 7/10 without, 10/10 with (artifacts/fast/)",
+        "pending: official 14-task Notte sweep, artifacts/graded-sweep-lesson-set.json"
+      ]
     }
   ],
   "reverted": [
