@@ -1,5 +1,4 @@
-#!/usr/bin/env python3
-"""Kai's agent dashboard — disk indexer and one-screen API.
+"""Tabby dashboard — disk indexer and one-page API.
 
 A background thread rescans the real artifacts every 10 seconds. There is no
 watcher library and no manual feed. The HTTP layer only serves the latest
@@ -12,6 +11,7 @@ Stdlib only.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import re
@@ -25,15 +25,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import quote, unquote
 
+# The Makefile runs this with the system python3 (3.9), which has no datetime.UTC.
+UTC = timezone.utc  # noqa: UP017
+
 ROOT = Path(__file__).resolve().parents[1]
 HOME = Path.home()
 ARTIFACTS = ROOT / "artifacts"
-SCORES = ARTIFACTS / "scores"
-LOCAL_JOBS = ARTIFACTS / "bayline" / "jobs"
-LOCAL_TEST = ARTIFACTS / "bayline" / "local-test"
-HOSTED = ARTIFACTS / "bayline" / "hosted"
 DEMO = ARTIFACTS / "demo"
-CODEX = HOME / "Documents" / "Codex"
 
 ENV_FILE = HOME / ".hackathon-env"
 TRACE_CONTEXT = {"project": None, "base": None, "at": 0.0, "retry_after": 0.0, "error": None}
@@ -46,10 +44,8 @@ def load_env() -> dict:
             match = re.match(r"^export ([A-Z0-9_]+)=(.*)$", line.strip())
             if not match:
                 continue
-            try:
+            with contextlib.suppress(ValueError, IndexError):
                 env[match.group(1)] = shlex.split(match.group(2))[0]
-            except Exception:
-                pass
     return env
 
 
@@ -66,7 +62,7 @@ def traceroot_context() -> dict:
     try:
         proc = subprocess.run(
             ["zsh", "-ic", "traceroot status --json"],
-            capture_output=True, text=True, env=ENV, timeout=25,
+            capture_output=True, text=True, env=ENV, timeout=25, check=False,
         )
         payload = json.loads((proc.stdout or "").strip())
         TRACE_CONTEXT.update({
@@ -74,36 +70,19 @@ def traceroot_context() -> dict:
             "base": payload.get("ui_base_url") or payload.get("host") or "https://app.traceroot.ai",
             "at": now, "error": None,
         })
-    except Exception as exc:
+    except (OSError, ValueError, AttributeError, subprocess.SubprocessError) as exc:
         TRACE_CONTEXT.update({"at": now, "retry_after": now + 60, "error": f"{type(exc).__name__}: {exc}"})
     return TRACE_CONTEXT
 
 
 PORT = int(os.environ.get("DASHBOARD_PORT", "13130"))
 SCAN_SECONDS = 10
-CELL_STALE_SECONDS = 30 * 60
-
-ARM_COLUMNS = ("baseline", "playbook-on", "playbook-off", "candidate")
-PUBLIC_SWEEP_ARM = "public-sweep"
-GRID_ARMS = ARM_COLUMNS + (PUBLIC_SWEEP_ARM,)
-SHOT_ROOTS = {"artifacts": ARTIFACTS, "codex": CODEX}
+SHOT_ROOTS = {"artifacts": ARTIFACTS}
 SHOT_TYPES = {
     ".png": "image/png",
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
     ".webp": "image/webp",
-    ".gif": "image/gif",
-    ".mp4": "video/mp4",
-    ".webm": "video/webm",
-    ".mov": "video/quicktime",
-}
-VIDEO_TYPES = {".mp4", ".webm", ".mov"}
-
-# Build/runtime trees in the Codex work area that never contain a Harbor job.
-PRUNE = {
-    ".git", ".hg", ".svn", "node_modules", "__pycache__", ".mypy_cache",
-    ".pytest_cache", ".ruff_cache", ".venv", "venv", "site-packages",
-    "harbor-runtime", "harbor-uv-cache", "dist", "build", ".cache",
 }
 
 
@@ -114,7 +93,7 @@ PRUNE = {
 def load_json(path: Path):
     try:
         return json.loads(path.read_text(errors="ignore"))
-    except Exception:
+    except (OSError, ValueError):
         return None
 
 
@@ -137,531 +116,237 @@ def as_dict(value) -> dict:
 
 def parse_time(value) -> datetime | None:
     if isinstance(value, datetime):
-        return value if value.tzinfo else value.astimezone().astimezone(timezone.utc)
+        return value if value.tzinfo else value.astimezone().astimezone(UTC)
     if not value or not isinstance(value, str):
         return None
     text = value.strip().replace("Z", "+00:00")
     try:
         dt = datetime.fromisoformat(text)
-    except Exception:
+    except ValueError:
         return None
     if dt.tzinfo is None:
         dt = dt.astimezone()  # report timestamps are local wall-clock
-    return dt.astimezone(timezone.utc)
+    return dt.astimezone(UTC)
 
 
 def iso(dt: datetime | None) -> str | None:
     if dt is None:
         return None
-    return dt.astimezone(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    return dt.astimezone(UTC).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
 def file_time(path: Path) -> datetime:
-    return datetime.fromtimestamp(path.stat().st_mtime, tz=timezone.utc)
+    return datetime.fromtimestamp(path.stat().st_mtime, tz=UTC)
 
 
-def clean_error(value) -> str | None:
-    if value is None:
+# ---------------------------------------------------------------------------
+# official sweeps (artifacts/graded-sweep*.json)
+#
+# Every count on the page is recomputed here from the per-task rows of the
+# sweep files. Nothing is hardcoded: a new sweep file changes the page on the
+# next scan.
+
+
+def rel(path) -> str:
+    try:
+        return Path(path).resolve().relative_to(ROOT.resolve()).as_posix()
+    except (ValueError, OSError):
+        return str(path)
+
+
+def local_iso(value) -> str | None:
+    return iso(parse_time(value))
+
+
+def is_invalid_name(path: Path) -> bool:
+    return "invalid" in path.name.lower()
+
+
+def is_heldout(path: Path, data: dict) -> bool:
+    text = (path.name + " " + str(data.get("label") or "")).lower()
+    return any(token in text for token in ("heldout", "held-out", "held_out"))
+
+
+def load_sweep(path: Path) -> dict | None:
+    data = load_json(path)
+    if not isinstance(data, dict) or not isinstance(data.get("results"), list):
         return None
-    if isinstance(value, str):
-        text = value
-    else:
-        try:
-            text = json.dumps(value)
-        except Exception:
-            text = str(value)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text[:400] or None
-
-
-# ---------------------------------------------------------------------------
-# jobs and official grades
-
-
-def discover_jobs() -> list[Path]:
-    found: dict[str, Path] = {}
-    if LOCAL_JOBS.exists():
-        for child in LOCAL_JOBS.iterdir():
-            if child.is_dir():
-                found[str(child.resolve())] = child
-    if CODEX.exists():
-        for dirpath, dirnames, _files in os.walk(CODEX):
-            dirnames[:] = [d for d in dirnames if d not in PRUNE]
-            if os.path.basename(dirpath) != "jobs":
-                continue
-            for child in Path(dirpath).iterdir():
-                if not child.is_dir():
-                    continue
-                if not any((child / name).exists() for name in ("result.json", "config.json", "verifier")):
-                    continue
-                found[str(child.resolve())] = child
-            dirnames[:] = []
-    return list(found.values())
-
-
-def arm_for_job(name: str, path: Path) -> str:
-    text = (name or "").lower()
-    if text.startswith("demo-") or text.startswith("dogbox-candidate"):
-        return "candidate-demo"
-    for token in ARM_COLUMNS:
-        if re.search(r"(^|[-_])" + re.escape(token) + r"($|[-_])", text):
-            return token
-    match = re.search(r"(?:^|[-_])score-([a-z0-9]+)", text)
-    if match:
-        return "score-" + match.group(1)
-    if text.startswith("improve-") or "-improve-" in text:
-        return "improve"
-    if text.startswith("dbg-"):
-        return "debug"
-    if text.startswith("spot-"):
-        return "spot"
-    for part in path.parts:
-        if part.lower() in ARM_COLUMNS:
-            return part.lower()
-    return "other"
-
-
-def trial_task(trial: Path, config: dict, result: dict) -> str:
-    task = ((config.get("task") or {}).get("path") or "").rstrip("/").split("/")[-1]
-    if not task:
-        task = (result.get("task_name") or "").split("/")[-1]
-    return task or trial.name.split("__")[0]
-
-
-def trial_times(trial: Path, result: dict, job_result: dict):
-    started = parse_time(result.get("started_at")) or parse_time(job_result.get("started_at"))
-    finished = parse_time(result.get("finished_at")) or parse_time(job_result.get("finished_at"))
-    if started is None and finished is None:
-        mtime = file_time(trial)
-        started = finished = mtime
-    if started is None:
-        started = finished
-    if finished is None:
-        finished = started
-    duration = None
-    if started and finished:
-        duration = round(max(0.0, (finished - started).total_seconds()), 1)
-    return started, finished, duration
-
-
-def scan_jobs(score_arm_by_job: dict[str, str]):
-    runs: list[dict] = []
-    pending = 0
-    for job in discover_jobs():
-        job_config = as_dict(load_json(job / "config.json"))
-        job_result = as_dict(load_json(job / "result.json"))
-        job_name = job_config.get("job_name") or job.name
-        arm = score_arm_by_job.get(str(job.resolve())) or arm_for_job(job_name, job)
-
-        try:
-            children = sorted(job.iterdir())
-        except OSError:
-            continue
-
-        for trial in children:
-            if not trial.is_dir():
-                continue
-            config = as_dict(load_json(trial / "config.json"))
-            result = as_dict(load_json(trial / "result.json"))
-            grade = load_json(trial / "verifier" / "grade.json")
-            if not isinstance(grade, dict):
-                grade = None
-            exception_file = trial / "exception.txt"
-            has_exception = exception_file.exists() or bool(result.get("exception_info"))
-            if grade is None and not has_exception and not result:
-                continue
-
-            task = trial_task(trial, config, result)
-            started, finished, duration = trial_times(trial, result, job_result)
-            job_id = job_name
-
-            if grade is None:
-                if not has_exception and not result.get("finished_at"):
-                    pending += 1
-                    continue
-                error = None
-                if exception_file.exists():
-                    try:
-                        error = clean_error(exception_file.read_text(errors="ignore"))
-                    except Exception:
-                        error = "worker exception"
-                if not error:
-                    error = clean_error(result.get("exception_info")) or "no grade produced"
-                runs.append({
-                    "task": task, "arm": arm, "reward": None,
-                    "task_completion": None, "trusted_completion": None,
-                    "attempts": 1, "started": iso(started), "duration_s": duration,
-                    "source": "official", "job_id": job_id, "trace_url": None,
-                    "error": error,
-                    "_graded": False, "_finished": finished,
-                    "_job_path": str(job.resolve()), "_trial_path": str(trial.resolve()),
-                })
-                continue
-
-            has_metric = isinstance(grade, dict) and (
-                "trusted_completion" in grade or "task_completion" in grade
-            )
-            trusted = as_int((grade or {}).get("trusted_completion"))
-            completed = as_int((grade or {}).get("task_completion"))
-            reward = as_int((grade or {}).get("reward"))
-            errored = has_exception and trusted is None
-            if errored:
-                error = None
-                if exception_file.exists():
-                    try:
-                        error = clean_error(exception_file.read_text(errors="ignore"))
-                    except Exception:
-                        error = "worker exception"
-                error = error or clean_error(result.get("exception_info")) or "no trusted grade"
-            else:
-                error = None
-
-            runs.append({
-                "task": task, "arm": arm, "reward": reward,
-                "task_completion": completed, "trusted_completion": trusted,
-                "attempts": 1, "started": iso(started), "duration_s": duration,
-                "source": "official", "job_id": job_id, "trace_url": None,
-                "error": error,
-                "_graded": has_metric and trusted is not None,
-                "_finished": finished, "_job_path": str(job.resolve()),
-                "_trial_path": str(trial.resolve()),
-            })
-    return runs, pending
-
-
-# ---------------------------------------------------------------------------
-# score reports
-
-
-def normalize_score_arm(label: str) -> str:
-    low = (label or "").strip().lower()
-    if low == "public":
-        return PUBLIC_SWEEP_ARM
-    if low == "public-final":
-        return "candidate"
-    if low in ARM_COLUMNS:
-        return low
-    if low.startswith("score-"):
-        return low
-    return "score-" + (low or "unknown")
-
-
-def scan_scores():
-    reports: list[dict] = []
-    if not SCORES.exists():
-        return reports
-    for path in sorted(SCORES.glob("*.json")):
-        if "invalid" in path.stem.lower():
-            continue
-        data = load_json(path)
-        if not isinstance(data, dict):
-            continue
-        label = str(data.get("label") or path.stem)
-        arm = normalize_score_arm(label)
-        started = parse_time(data.get("started")) or file_time(path)
-        results = [r for r in (data.get("results") or []) if isinstance(r, dict)]
-        valid = [r for r in results if r.get("valid", True)]
-        graded = as_int(data.get("graded"))
-        if graded is None:
-            graded = len(valid)
-        setup = as_int(data.get("setup_failures"))
-        if setup is None:
-            setup = len(results) - len(valid)
-        trusted = as_int(data.get("trusted_completion"))
-        if trusted is None:
-            trusted = sum(as_int(r.get("trusted_completion")) or 0 for r in valid)
-        reports.append({
-            "label": label,
-            "arm": arm,
-            "started": started,
-            "graded": graded,
-            "trusted": trusted,
-            "setup_failures": setup,
-            "results": results,
-            "_file": str(path),
-        })
-    reports.sort(key=lambda r: r["started"] or datetime.min.replace(tzinfo=timezone.utc))
-    return reports
-
-
-def score_job_arms(reports: list[dict]) -> dict[str, str]:
-    mapping: dict[str, str] = {}
-    for report in reports:
-        for result in report["results"]:
-            job = result.get("job")
-            if job:
-                mapping[str((ROOT / job).resolve())] = report["arm"]
-            for excluded in result.get("setup_failures_excluded") or []:
-                if not isinstance(excluded, dict):
-                    continue
-                excluded_job = excluded.get("job")
-                if excluded_job:
-                    mapping[str((ROOT / excluded_job).resolve())] = report["arm"]
-    return mapping
-
-
-def merge_scores(runs: list[dict], reports: list[dict]) -> list[dict]:
-    by_job: dict[str, list[dict]] = {}
-    for run in runs:
-        by_job.setdefault(run["_job_path"], []).append(run)
-
-    for report in reports:  # oldest -> newest; the newest label wins
-        arm = report["arm"]
-        for result in report["results"]:
-            job = result.get("job")
-            task = result.get("task")
-            resolved = str((ROOT / job).resolve()) if job else None
-            matched = None
-            if resolved and resolved in by_job:
-                candidates = by_job[resolved]
-                matched = next((r for r in candidates if r["task"] == task), candidates[0])
-                matched["arm"] = arm
-                matched["_trace_ids"] = result.get("traceroot_run_ids") or matched.get("_trace_ids") or []
-            if matched is None:
-                valid = bool(result.get("valid", True))
-                trusted = as_int(result.get("trusted_completion"))
-                matched = {
-                    "task": task or "unknown", "arm": arm,
-                    "reward": as_int(result.get("reward")),
-                    "task_completion": as_int(result.get("task_completion")),
-                    "trusted_completion": trusted, "attempts": 1,
-                    "started": iso(report["started"]), "duration_s": None,
-                    "source": "official",
-                    "job_id": Path(job).name if job else report["label"],
-                    "trace_url": None,
-                    "error": clean_error(result.get("error")) if not valid else None,
-                    "_graded": valid and trusted is not None,
-                    "_finished": report["started"],
-                    "_job_path": resolved or report["_file"],
-                    "_trace_ids": result.get("traceroot_run_ids") or [],
-                }
-                runs.append(matched)
-                if resolved:
-                    by_job.setdefault(resolved, []).append(matched)
-            elif not result.get("valid", True):
-                matched["_graded"] = False
-                matched["error"] = clean_error(result.get("error")) or "setup failure"
-
-            for excluded in result.get("setup_failures_excluded") or []:
-                if not isinstance(excluded, dict):
-                    continue
-                excluded_job = excluded.get("job")
-                excluded_path = str((ROOT / excluded_job).resolve()) if excluded_job else None
-                if excluded_path and excluded_path in by_job:
-                    for run in by_job[excluded_path]:
-                        run["_graded"] = False
-                        run["error"] = clean_error(excluded.get("error")) or run["error"] or "setup failure"
-    return runs
-
-
-# ---------------------------------------------------------------------------
-# local self-reports
-
-
-def scan_local() -> list[dict]:
-    runs: list[dict] = []
-    if not LOCAL_TEST.exists():
-        return runs
-    for directory in sorted(LOCAL_TEST.iterdir()):
-        if not directory.is_dir():
-            continue
-        status_path = directory / "status.json"
-        status = load_json(status_path)
-        if not isinstance(status, dict):
-            continue
-        name = directory.name
-        task = name[6:] if name.startswith("sweep-") else name
-        state = str(status.get("state") or "").strip().lower()
-        done = state == "done"
-        finished = file_time(status_path)
-        runs.append({
-            "task": task, "arm": "candidate", "reward": None,
-            "task_completion": 1 if done else 0, "trusted_completion": None,
-            "attempts": 1, "started": iso(finished), "duration_s": None,
-            "source": "local", "job_id": name, "trace_url": None,
-            "error": None if done else clean_error(status.get("summary")) or state or "not done",
-            "_graded": False, "_finished": finished, "_job_path": str(directory.resolve()),
-        })
-    return runs
-
-
-# ---------------------------------------------------------------------------
-# tasks, cells, grader
-
-
-def ordered_tasks(reports: list[dict]) -> list[str]:
-    order: list[str] = []
-    if reports:
-        for result in reports[-1]["results"]:
-            task = result.get("task")
-            if task and task not in order:
-                order.append(task)
-    if HOSTED.exists():
-        for directory in sorted(HOSTED.iterdir()):
-            if directory.is_dir() and directory.name not in order:
-                order.append(directory.name)
-    return order
-
-
-def build_tasks(order: list[str], runs: list[dict], now: datetime) -> list[dict]:
-    tasks = []
-    for task in order:
-        task_runs = [r for r in runs if r["task"] == task]
-        cells: dict[str, dict | None] = {}
-        for arm in GRID_ARMS:
-            official = [
-                r for r in task_runs
-                if r["arm"] == arm and r["source"] == "official"
-            ]
-            graded = [r for r in official if r.get("_graded") and r.get("trusted_completion") is not None]
-            if graded:
-                finished = max((r["_finished"] for r in graded if r.get("_finished")), default=None)
-                cells[arm] = {
-                    "pass": sum(1 for r in graded if r["trusted_completion"] == 1),
-                    "total": len(graded),
-                    "source": "official",
-                    "stale": bool(finished and (now - finished).total_seconds() > CELL_STALE_SECONDS),
-                }
-                continue
-            if official:
-                cells[arm] = None  # official attempts exist, but none produced a grade
-                continue
-            local = [r for r in task_runs if r["arm"] == arm and r["source"] == "local"]
-            if local:
-                finished = max((r["_finished"] for r in local if r.get("_finished")), default=None)
-                cells[arm] = {
-                    "pass": sum(1 for r in local if r["task_completion"] == 1),
-                    "total": len(local),
-                    "source": "local",
-                    "stale": bool(finished and (now - finished).total_seconds() > CELL_STALE_SECONDS),
-                }
-            else:
-                cells[arm] = None
-        tasks.append({"id": task, "cells": cells})
-    return tasks
-
-
-def build_grader(reports: list[dict], runs: list[dict], pending: int) -> dict:
-    official = [r for r in runs if r["source"] == "official"]
-    local = [r for r in runs if r["source"] == "local"]
-    # The headline is the public sweep (scores/public.json), not whichever
-    # ad-hoc score happened to run last. This is the report the grid column
-    # totals, so the strip and the matrix cannot disagree.
-    sweep_reports = [r for r in reports if r["arm"] == PUBLIC_SWEEP_ARM]
-    headline = sweep_reports[-1] if sweep_reports else (reports[-1] if reports else None)
-
-    last_at = None
-    if headline:
-        report_jobs = {
-            str((ROOT / result["job"]).resolve())
-            for result in headline["results"] if result.get("job")
-        }
-        report_runs = [
-            r for r in official
-            if r.get("_graded") and r.get("_job_path") in report_jobs and r.get("_finished")
-        ]
-        if report_runs:
-            last_at = max(r["_finished"] for r in report_runs)
-        else:
-            last_at = headline["started"]
-    if last_at is None:
-        finished = [r["_finished"] for r in official if r.get("_graded") and r.get("_finished")]
-        last_at = max(finished) if finished else None
-
-    setup = headline["setup_failures"] if headline else None
-    if setup is None:
-        setup = sum(1 for r in official if not r.get("_graded"))
+    results = [r for r in data["results"] if isinstance(r, dict)]
+    excluded = [r for r in (data.get("setup_failures_excluded") or []) if isinstance(r, dict)]
+    graded = [r for r in results if as_int(r.get("trusted_completion")) is not None]
+    trusted = sum(1 for r in graded if as_int(r.get("trusted_completion")) == 1)
+    tasks = as_int(data.get("tasks"))
+    if tasks is None:
+        tasks = len({r.get("task") for r in results if r.get("task")})
+    declared = as_int(data.get("trusted_completion_total"))
+    invalid = is_invalid_name(path)
+    reason = None
+    if invalid:
+        match = re.search(r"invalid[-_]?(.*)$", path.stem, re.IGNORECASE)
+        reason = (match.group(1).replace("-", " ").strip() if match else "") or "marked invalid"
     return {
-        "official_runs": len(official),
-        "local_runs": len(local),
-        "last_grade_at": iso(last_at),
-        "pending": pending,
-        "trusted": headline["trusted"] if headline else None,
-        "graded": headline["graded"] if headline else None,
-        "setup_failures": setup,
-        "label": "public sweep" if headline and headline["arm"] == PUBLIC_SWEEP_ARM else (headline["label"] if headline else None),
+        "file": rel(path),
+        "label": str(data.get("label") or path.stem),
+        "started": local_iso(data.get("started")) or iso(file_time(path)),
+        "tasks": tasks,
+        "graded": len(graded),
+        "trusted": trusted,
+        "setup_excluded": len(excluded),
+        "trials_per_task": as_int(data.get("trials_per_task")),
+        "heldout": is_heldout(path, data),
+        "invalid": invalid,
+        "invalid_reason": reason,
+        # True when the file's own total disagrees with its per-task rows.
+        "total_mismatch": declared is not None and declared != trusted,
+        "_results": graded,
     }
 
 
+def scan_sweeps() -> list[dict]:
+    sweeps = []
+    for path in sorted(ARTIFACTS.glob("graded-sweep*.json")):
+        sweep = load_sweep(path)
+        if sweep:
+            sweeps.append(sweep)
+    sweeps.sort(key=lambda s: s["started"] or "")
+    return sweeps
+
+
+def scan_checks() -> list[dict]:
+    """Full-sweep regression checks: one candidate change, before and after sweep."""
+    checks: dict[str, dict] = {}
+    for path in sorted(ARTIFACTS.glob("regression-check-*.json")):
+        data = load_json(path)
+        if isinstance(data, dict) and data.get("change_id"):
+            checks[data["change_id"]] = dict(data, _file=rel(path))
+    improve = as_dict(load_json(ARTIFACTS / "improve.json"))
+    for data in improve.get("regression_checks") or []:
+        if isinstance(data, dict) and data.get("change_id") and data["change_id"] not in checks:
+            checks[data["change_id"]] = dict(data, _file="artifacts/improve.json")
+    return list(checks.values())
+
+
+def public_sweep(sweep: dict) -> dict:
+    return {k: v for k, v in sweep.items() if not k.startswith("_")}
+
+
+def trace_link(run_id: str | None) -> str | None:
+    context = traceroot_context()
+    project = context.get("project")
+    if not (project and run_id):
+        return None
+    base = (context.get("base") or "https://app.traceroot.ai").rstrip("/")
+    return f"{base}/projects/{project}/evaluations/{run_id}"
+
+
+def chore_rows(sweep: dict, before: dict | None) -> list[dict]:
+    prior = {r.get("task"): r for r in (before or {}).get("_results", [])}
+    rows = []
+    for result in sweep["_results"]:
+        task = result.get("task")
+        grade_json = result.get("grade_json")
+        session = None
+        at = None
+        if grade_json:
+            grade_path = ROOT / grade_json
+            # links.json also holds a tokenised viewer URL; only the id leaves the server.
+            links = as_dict(load_json(grade_path.parent / "links.json"))
+            session = links.get("notte.session_id")
+            try:
+                at = iso(file_time(grade_path))
+            except OSError:
+                at = None
+        trace_ids = [t for t in (result.get("traceroot_run_ids") or []) if isinstance(t, str)]
+        before_row = prior.get(task)
+        rows.append({
+            "task": task,
+            "ok": as_int(result.get("trusted_completion")) == 1,
+            "failed_checks": result.get("failed_checks") or [],
+            "before_ok": (as_int(before_row.get("trusted_completion")) == 1) if before_row else None,
+            "before_failed_checks": (before_row.get("failed_checks") or []) if before_row else [],
+            "browser": result.get("browser"),
+            "trace_id": trace_ids[0] if trace_ids else None,
+            "trace_url": trace_link(trace_ids[0]) if trace_ids else None,
+            "notte_session": session,
+            "grade_json": grade_json,
+            "at": at,
+        })
+    return rows
+
+
+def build_scores(sweeps: list[dict], checks: list[dict]) -> tuple[dict, dict]:
+    by_file = {s["file"]: s for s in sweeps}
+    check_by_after = {c.get("after_sweep"): c for c in checks if c.get("after_sweep")}
+    rejected_files = {f for f, c in check_by_after.items() if c.get("kept") is False}
+
+    public = [s for s in sweeps if not s["heldout"]]
+    scoring = [s for s in public if not s["invalid"] and s["file"] not in rejected_files]
+    headline = scoring[-1] if scoring else None
+    before = None
+    check = None
+    if headline:
+        check = check_by_after.get(headline["file"])
+        if check and check.get("before_sweep") in by_file:
+            before = by_file[check["before_sweep"]]
+        elif len(scoring) > 1:
+            before = scoring[-2]
+
+    history = []
+    for sweep in public:
+        row = public_sweep(sweep)
+        linked = check_by_after.get(sweep["file"])
+        if sweep["invalid"]:
+            row["role"] = "invalid"
+            # An invalid run never contributes a number to the page.
+            row["trusted"] = row["graded"] = None
+        elif headline and sweep["file"] == headline["file"]:
+            row["role"] = "current"
+        elif sweep["file"] in rejected_files:
+            row["role"] = "rejected"
+        elif before and sweep["file"] == before["file"]:
+            row["role"] = "before"
+        else:
+            row["role"] = "earlier"
+        if linked:
+            row["change_id"] = linked.get("change_id")
+            row["decision"] = linked.get("decision")
+            row["check_file"] = linked.get("_file")
+        history.append(row)
+
+    public_model = {
+        "headline": public_sweep(headline) if headline else None,
+        "before": public_sweep(before) if before else None,
+        "check": {
+            "file": check.get("_file"),
+            "change_id": check.get("change_id"),
+            "decision": check.get("decision"),
+            "caveat": check.get("caveat"),
+            "improved_tasks": check.get("improved_tasks") or [],
+            "regressed_tasks": check.get("regressed_tasks") or [],
+        } if check else None,
+        "chores": chore_rows(headline, before) if headline else [],
+        "history": history,
+    }
+
+    held = [s for s in sweeps if s["heldout"] and not s["invalid"]]
+    unlock = None
+    with contextlib.suppress(OSError):
+        script = (ROOT / "scripts" / "bayline_heldout.sh").read_text(errors="ignore")
+        match = re.search(r'start="\$\{1:-(\d{1,2}:\d{2})\}"', script)
+        unlock = match.group(1) if match else None
+    latest_held = held[-1] if held else None
+    heldout_model = {
+        "expected_file": "artifacts/graded-sweep-heldout.json",
+        "unlock": unlock,
+        "unlock_source": "scripts/bayline_heldout.sh" if unlock else None,
+        "sweep": public_sweep(latest_held) if latest_held else None,
+        "chores": chore_rows(latest_held, None) if latest_held else [],
+    }
+    return public_model, heldout_model
+
+
 # ---------------------------------------------------------------------------
-# proposals
-
-
-def build_proposals() -> list[dict]:
-    proposals: list[dict] = []
-    improve = load_json(ARTIFACTS / "improve.json")
-    if isinstance(improve, dict):
-        for iteration in improve.get("iterations") or []:
-            if not isinstance(iteration, dict):
-                continue
-            at = iteration.get("started")
-            attempts = [a for a in (iteration.get("attempts") or []) if isinstance(a, dict)]
-            if not attempts and isinstance(iteration.get("proposal"), dict):
-                attempts = [{
-                    "change_id": iteration["proposal"].get("id"),
-                    "promoted": iteration.get("promoted"),
-                    "trusted_before": iteration.get("trusted_before"),
-                    "trusted_after": iteration.get("trusted_after"),
-                    "per_task": iteration.get("per_task") or [],
-                }]
-            for attempt in attempts:
-                before = as_int(attempt.get("trusted_before"))
-                after = as_int(attempt.get("trusted_after"))
-                per_task = [x for x in (attempt.get("per_task") or []) if isinstance(x, dict)]
-                tasks = [x.get("task") for x in per_task if x.get("task")]
-                if not tasks:
-                    tasks = list(iteration.get("tasks") or [])
-                proposals.append({
-                    "id": attempt.get("change_id") or attempt.get("id") or "unknown",
-                    "ok": bool(attempt.get("promoted")),
-                    "delta": (after - before) if before is not None and after is not None else None,
-                    "tasks": tasks,
-                    "commit": attempt.get("commit") or iteration.get("commit"),
-                    "at": at,
-                })
-
-    if not proposals:
-        for path in sorted(ARTIFACTS.glob("improve-*.json")):
-            data = load_json(path)
-            if not isinstance(data, dict):
-                continue
-            at = data.get("started")
-            attempts = [a for a in (data.get("attempts") or []) if isinstance(a, dict)]
-            if not attempts and isinstance(data.get("proposal"), dict):
-                attempts = [{
-                    "change_id": data["proposal"].get("id"),
-                    "promoted": data.get("promoted"),
-                    "trusted_before": data.get("trusted_before"),
-                    "trusted_after": data.get("trusted_after"),
-                    "per_task": data.get("per_task") or [],
-                }]
-            for attempt in attempts:
-                before = as_int(attempt.get("trusted_before"))
-                after = as_int(attempt.get("trusted_after"))
-                per_task = [x for x in (attempt.get("per_task") or []) if isinstance(x, dict)]
-                proposals.append({
-                    "id": attempt.get("change_id") or "unknown",
-                    "ok": bool(attempt.get("promoted")),
-                    "delta": (after - before) if before is not None and after is not None else None,
-                    "tasks": [x.get("task") for x in per_task if x.get("task")] or list(data.get("tasks") or []),
-                    "commit": attempt.get("commit") or data.get("commit"),
-                    "at": at,
-                })
-
-    seen = set()
-    unique = []
-    for proposal in proposals:
-        key = (proposal["id"], proposal.get("at"))
-        if key in seen:
-            continue
-        seen.add(key)
-        unique.append(proposal)
-    unique.sort(key=lambda p: p.get("at") or "")
-    return unique
-
-
-# ---------------------------------------------------------------------------
-# live demo evidence
+# specialist demo (`make demo` -> artifacts/demo/<HHMMSS>/)
 
 
 def shot_url(path: Path) -> str | None:
@@ -678,178 +363,418 @@ def shot_url(path: Path) -> str | None:
     return None
 
 
-def build_live() -> dict:
-    empty = {
-        "run_id": None, "task": None, "state": None, "summary": None,
-        "screenshots": [], "notte_viewer": None, "confirmation": None,
-        "spend_cents": None, "video": None, "last_success": None,
-    }
-    if not DEMO.exists():
-        return empty
-    dirs = [
-        d for d in DEMO.iterdir()
-        if d.is_dir() and any((d / name).exists() for name in ("status.json", "summary.json", "grade.json"))
-    ]
-    if not dirs:
-        return empty
-    dirs.sort(key=lambda d: d.stat().st_mtime)
-    latest = dirs[-1]
-    status = as_dict(load_json(latest / "status.json"))
-    summary = as_dict(load_json(latest / "summary.json"))
-    meta = as_dict(load_json(DEMO / "latest.json"))
-
-    roles = (
-        ("cancellation-receipt", "Receipt"),
-        ("account-after", "Account after"),
-        ("kai-report", "Kai report"),
-    )
-    latest_shot: dict[str, tuple[Path, str, str]] = {}
-    for directory in dirs:  # oldest -> newest, newest wins per role
-        for image in directory.glob("*.png"):
-            for stem, label in roles:
-                if image.stem == stem:
-                    latest_shot[stem] = (image, directory.name, label)
-    screenshots = []
-    for stem, _label in roles:
-        if stem not in latest_shot:
-            continue
-        image, run_id, label = latest_shot[stem]
-        url = shot_url(image)
-        if url:
-            screenshots.append({"name": label, "url": url, "run": run_id})
-
-    video = None
-    for directory in reversed(dirs):
-        for candidate in directory.iterdir():
-            if candidate.suffix.lower() in VIDEO_TYPES:
-                video = shot_url(candidate)
-                if video:
-                    break
-        if video:
-            break
-
-    confirmations = status.get("confirmations") or []
-    confirmation = (
-        meta.get("confirmation") or summary.get("confirmation")
-        or (confirmations[0] if confirmations else None)
-    )
-    spend = meta.get("spend_cents")
-    if spend is None:
-        spend = summary.get("spend_cents")
+def demo_run(directory: Path) -> dict | None:
+    summary = as_dict(load_json(directory / "summary.json"))
+    status = as_dict(load_json(directory / "status.json"))
+    grade = as_dict(load_json(directory / "grade.json")) or as_dict(summary.get("grade"))
+    if not (summary or status or grade):
+        return None
+    function = as_dict(summary.get("notte_function"))
+    trusted = as_int(grade.get("trusted_completion"))
+    passed = summary.get("passed")
+    if passed is None and trusted is not None:
+        passed = trusted == 1
+    spend = summary.get("spend_cents")
     if spend is None:
         spend = status.get("spend_cents")
-    viewer = meta.get("notte_viewer_url") or summary.get("notte_viewer_url")
-    state = status.get("state") or summary.get("state") or ("done" if summary.get("passed") else None)
-    task = meta.get("task") or summary.get("task") or status.get("task")
-
-    last_success = None
-    for directory in reversed(dirs):
-        previous = as_dict(load_json(directory / "status.json"))
-        previous_summary = as_dict(load_json(directory / "summary.json"))
-        if str(previous.get("state") or "").lower() != "done" and not previous_summary.get("passed"):
-            continue
-        previous_confirmations = previous.get("confirmations") or []
-        last_success = {
-            "run_id": directory.name,
-            "confirmation": (
-                previous_summary.get("confirmation")
-                or previous.get("confirmation")
-                or (previous_confirmations[0] if previous_confirmations else None)
-            ),
-            "at": iso(file_time(directory / "status.json")),
-        }
-        break
-
+    stamp = directory / ("summary.json" if summary else "status.json" if status else "grade.json")
+    job = summary.get("job")
+    trace_ids = [t for t in (summary.get("traceroot_run_ids") or []) if isinstance(t, str)]
     return {
-        "run_id": latest.name,
-        "task": task,
-        "state": state,
-        "summary": status.get("summary") or summary.get("summary"),
-        "screenshots": screenshots,
-        "notte_viewer": viewer,
-        "confirmation": confirmation,
+        "run_id": directory.name,
+        "dir": rel(directory),
+        "at": iso(file_time(stamp)),
+        "task": summary.get("task") or status.get("task"),
+        "passed": bool(passed) if passed is not None else None,
+        "trusted_completion": trusted,
+        "failed_checks": grade.get("failed") or [],
+        "worker_state": status.get("state"),
+        "worker_summary": status.get("summary"),
+        "confirmation": summary.get("confirmation") or status.get("confirmation"),
         "spend_cents": as_int(spend),
-        "video": video,
-        "last_success": last_success,
+        "cancelled_via": summary.get("cancelled_via") or status.get("cancelled_via"),
+        "account_before": status.get("account_before"),
+        "account_after": status.get("account_after"),
+        "reported_to_kai": status.get("reported_to_kai"),
+        "job": Path(job).name if job else None,
+        "function_id": function.get("function_id"),
+        "function_run_id": function.get("function_run_id"),
+        "function_run_status": function.get("run_status"),
+        "notte_session": summary.get("notte_session_id"),
+        "trace_id": trace_ids[0] if trace_ids else None,
+        "trace_url": trace_link(trace_ids[0]) if trace_ids else None,
+        "_job": job,
+    }
+
+
+def build_demo() -> dict:
+    runs = []
+    if DEMO.exists():
+        for directory in sorted(DEMO.iterdir()):
+            if directory.is_dir():
+                run = demo_run(directory)
+                if run:
+                    runs.append(run)
+    runs.sort(key=lambda r: r["at"] or "")
+    latest = runs[-1] if runs else None
+    last_pass = next((r for r in reversed(runs) if r["passed"]), None)
+
+    # artifacts/demo/latest.json is what `make demo` wrote last; it must be the same run.
+    pointer = as_dict(load_json(DEMO / "latest.json"))
+    pointer_matches = bool(latest and pointer and pointer.get("job") == latest.get("_job"))
+
+    shots = []
+    candidates = [("Cancellation receipt", ARTIFACTS / "dogbox" / "cancellation-receipt.png")]
+    if last_pass:
+        base = ROOT / last_pass["dir"]
+        candidates += [("Account after", base / "account-after.png"), ("Report to Kai", base / "kai-report.png")]
+    for name, path in candidates:
+        if path.is_file():
+            url = shot_url(path)
+            if url:
+                shots.append({"name": name, "url": url, "file": rel(path)})
+
+    function = as_dict(load_json(ROOT / "notte_functions" / "function.json"))
+    return {
+        "latest": public_sweep(latest) if latest else None,
+        "last_pass": public_sweep(last_pass) if last_pass else None,
+        "latest_pointer": {"file": "artifacts/demo/latest.json", "matches_latest_run": pointer_matches} if pointer else None,
+        "runs": [
+            {"run_id": r["run_id"], "at": r["at"], "passed": r["passed"], "worker_state": r["worker_state"],
+             "confirmation": r["confirmation"], "function_run_status": r["function_run_status"]}
+            for r in runs
+        ],
+        "passed_runs": sum(1 for r in runs if r["passed"]),
+        "total_runs": len(runs),
+        "shots": shots,
+        "function": {
+            "name": function.get("name"), "function_id": function.get("function_id"),
+            "version": function.get("latest_version"), "file": "notte_functions/function.json",
+        } if function else None,
     }
 
 
 # ---------------------------------------------------------------------------
-# per-chore evidence: latest official trace + Notte session
+# changes the improvement loop tried (artifacts/improve.json + regression checks)
 
 
-def _trial_links(run: dict) -> dict:
-    trial_path = run.get("_trial_path")
-    if not trial_path:
-        return {}
-    return as_dict(load_json(Path(trial_path) / "verifier" / "links.json"))
+def build_changes(checks: list[dict]) -> list[dict]:
+    improve = as_dict(load_json(ARTIFACTS / "improve.json"))
+    rows: dict[str, dict] = {}
+    order: list[str] = []
 
+    def row_for(change_id: str, description, kind=None, at=None) -> dict:
+        if change_id not in rows:
+            rows[change_id] = {
+                "id": change_id, "what": description, "kind": kind, "at": at,
+                "checks": [], "members": [], "outcome": None, "decision": None,
+            }
+            order.append(change_id)
+        row = rows[change_id]
+        if description and not row["what"]:
+            row["what"] = description
+        return row
 
-def build_evidence(runs: list[dict], order: list[str]) -> list[dict]:
-    context = traceroot_context()
-    base = (context.get("base") or "https://app.traceroot.ai").rstrip("/")
-    project = context.get("project")
-    evidence = []
-    oldest = datetime.min.replace(tzinfo=timezone.utc)
-    for task in order:
-        candidates = [
-            r for r in runs
-            if r["task"] == task and r["source"] == "official"
-            and r.get("_graded") and r.get("trusted_completion") is not None
-        ]
-        if not candidates:
-            evidence.append({
-                "task": task, "arm": None, "ok": None, "at": None,
-                "job_id": None, "trace_url": None,
-                "notte_session": None, "notte_viewer": None,
-            })
+    for iteration in improve.get("iterations") or []:
+        if not isinstance(iteration, dict):
             continue
+        tasks = [t for t in (iteration.get("tasks") or []) if isinstance(t, str)]
+        source = iteration.get("source") or "artifacts/improve.json"
+        for attempt in iteration.get("attempts") or []:
+            if not isinstance(attempt, dict) or not attempt.get("change_id"):
+                continue
+            row = row_for(attempt["change_id"], attempt.get("description"), attempt.get("kind"),
+                          local_iso(iteration.get("started")))
+            promoted = bool(attempt.get("promoted"))
+            row["checks"].append({
+                "scope": "targeted",
+                "tasks": tasks,
+                "of": len(tasks),
+                "before": as_int(attempt.get("trusted_before")),
+                "after": as_int(attempt.get("trusted_after")),
+                "passed_gate": promoted,
+                "source": source,
+            })
+            row["outcome"] = "kept" if promoted else "rejected"
+            if promoted:
+                row["decision"] = iteration.get("decision")
 
-        # Match the headline: use the public-sweep run for each chore when it
-        # exists, then fall back to any official run with trace evidence.
-        sweep_runs = [r for r in candidates if r.get("arm") == PUBLIC_SWEEP_ARM]
-        if sweep_runs:
-            candidates = sweep_runs
-
-        ordered = sorted(candidates, key=lambda r: r.get("_finished") or oldest, reverse=True)
-        chosen = None
-        chosen_links = None
-        # Prefer the newest run that has both a trace id and a Notte session.
-        for run in ordered:
-            links = _trial_links(run)
-            if run.get("_trace_ids") and links.get("notte.viewer_url"):
-                chosen, chosen_links = run, links
-                break
-        if chosen is None:
-            for run in ordered:
-                if run.get("_trace_ids"):
-                    chosen, chosen_links = run, _trial_links(run)
-                    break
-        if chosen is None:
-            for run in ordered:
-                links = _trial_links(run)
-                if links.get("notte.viewer_url"):
-                    chosen, chosen_links = run, links
-                    break
-        if chosen is None:
-            chosen = ordered[0]
-            chosen_links = _trial_links(chosen)
-
-        trace_ids = chosen.get("_trace_ids") or []
-        trace_url = None
-        if project and base and trace_ids:
-            trace_url = f"{base}/projects/{project}/evaluations/{trace_ids[0]}"
-        evidence.append({
-            "task": task,
-            "arm": chosen.get("arm"),
-            "ok": chosen.get("trusted_completion") == 1,
-            "at": iso(chosen.get("_finished")),
-            "job_id": chosen.get("job_id"),
-            "trace_url": trace_url,
-            "notte_session": chosen_links.get("notte.session_id"),
-            "notte_viewer": chosen_links.get("notte.viewer_url"),
+    for check in sorted(checks, key=lambda c: c.get("after_sweep") or ""):
+        members = [m for m in (check.get("members") or []) if isinstance(m, str)]
+        row = row_for(check["change_id"], check.get("description"))
+        row["members"] = members
+        per_task = [p for p in (check.get("per_task") or []) if isinstance(p, dict)]
+        kept = check.get("kept")
+        row["checks"].append({
+            "scope": "full",
+            "tasks": [],
+            "of": len(per_task) or None,
+            "before": as_int(check.get("trusted_before")),
+            "after": as_int(check.get("trusted_after")),
+            "passed_gate": bool(kept),
+            "regressed_tasks": check.get("regressed_tasks") or [],
+            "improved_tasks": check.get("improved_tasks") or [],
+            "source": check.get("_file"),
         })
-    return evidence
+        row["outcome"] = "kept" if kept else "reverted"
+        row["decision"] = check.get("decision")
+        row["caveat"] = check.get("caveat")
+        # A change rejected on its own can still ship later inside a kept set.
+        if kept:
+            for member in members:
+                if member in rows and rows[member]["outcome"] == "rejected":
+                    rows[member]["outcome"] = "rejected-then-kept"
+                    rows[member]["kept_in"] = check["change_id"]
+                    rows[member]["kept_source"] = check.get("_file")
+
+    return [rows[change_id] for change_id in order]
+
+
+# ---------------------------------------------------------------------------
+# guardrails, playbook, lessons, rejected candidates, timeline
+
+PLAYBOOK = ROOT / "src" / "personal_agent" / "playbook.json"
+FAST = ARTIFACTS / "fast"
+
+# Plain-language summaries of guardrails that live in code. Each one names the
+# file and a marker string from the enforcing code; the page flags a guardrail
+# whose marker is no longer in that file instead of repeating the claim.
+GUARDRAILS = (
+    ("Only does what Kai asked",
+     ("Every click is checked first. Skip, pause and freeze buttons, retention offers, upgrades and "
+      "add-ons, and payment buttons are refused unless Kai's request asked for that kind of action."),
+     "src/personal_agent/bayline_policy.py", "def check_control"),
+    ("Cannot leave the chore's own sites",
+     "Any network request to an address outside the sites of the current trial is aborted in the browser.",
+     "src/personal_agent/bayline_agent.py", "route.abort()"),
+    ("The model never sees a password",
+     ("Only the login tool fills passwords, straight from the vault. Password values are left out of "
+      "what the model reads."),
+     "src/personal_agent/bayline_agent.py", 'password.first.fill(entry["password"])'),
+    ("Passwords cannot be typed anywhere else",
+     "Typing into a password field, or typing text that contains a vault password into any field, is blocked.",
+     "src/personal_agent/bayline_agent.py", "passwords are only entered by the login tool"),
+    ("Cannot grade or reset itself",
+     ("Grading and reset live on a private control port that the worker has no route to. "
+      "The grade is read by the host, never reported by the worker."),
+     "scripts/bayline_world.sh", "private control"),
+    ("Isolated worker, remote browser",
+     "Each trial's worker runs in its own smol Cloud microVM and drives a remote Notte browser session.",
+     "scripts/bayline_trial.sh", "worker in smol Cloud, browser on Notte"),
+)
+
+# The first before/after of the specialist worker ran under Harbor's job
+# directory, outside this repo. Looked up by job name; shown as "not found"
+# when the grade files are not on this machine.
+SPECIALIST_JOBS = ("dogbox-baseline-notte-111801", "dogbox-candidate-notte-111853")
+
+
+def build_guardrails() -> list[dict]:
+    rows = []
+    for title, text, file, marker in GUARDRAILS:
+        try:
+            found = marker in (ROOT / file).read_text(errors="ignore")
+        except OSError:
+            found = False
+        rows.append({"title": title, "text": text, "file": file, "in_source": found})
+    return rows
+
+
+def build_playbook(changes: list[dict], checks: list[dict]) -> tuple[dict | None, list[dict], list[dict]]:
+    playbook = load_json(PLAYBOOK)
+    if not isinstance(playbook, dict):
+        return None, [], []
+    file = rel(PLAYBOOK)
+    strategy = as_dict(playbook.get("strategy"))
+    promoted = [p for p in (playbook.get("promoted") or []) if isinstance(p, dict)]
+    by_id = {c["id"]: c for c in changes}
+    set_of = {}
+    for check in checks:
+        if check.get("kept"):
+            for member in check.get("members") or []:
+                set_of[member] = check
+
+    def checks_for(change_id: str | None) -> tuple[list[dict], str | None]:
+        found = list(by_id[change_id]["checks"]) if change_id in by_id else []
+        caveat = None
+        group = set_of.get(change_id)
+        if group:
+            per_task = [p for p in (group.get("per_task") or []) if isinstance(p, dict)]
+            found.append({
+                "scope": "full", "of": len(per_task) or None,
+                "before": as_int(group.get("trusted_before")), "after": as_int(group.get("trusted_after")),
+                "regressed_tasks": group.get("regressed_tasks") or [], "source": group.get("_file"),
+            })
+            caveat = group.get("caveat")
+        return found, caveat
+
+    switches = []
+    for key, value in strategy.items():
+        if not isinstance(value, bool):
+            continue
+        entry = next((p for p in promoted if p.get("id") == key), {})
+        text = (by_id.get(key) or {}).get("what") or entry.get("description")
+        found, _caveat = checks_for(key)
+        switches.append({"id": key, "on": value, "text": text, "file": file, "checks": found})
+
+    lessons = []
+    for text in strategy.get("lessons") or []:
+        if not isinstance(text, str):
+            continue
+        entry = next((p for p in promoted if p.get("description") == text), {})
+        found, caveat = checks_for(entry.get("id"))
+        evidence = entry.get("evidence")
+        evidence = [evidence] if isinstance(evidence, str) else [e for e in (evidence or []) if isinstance(e, str)]
+        source = entry.get("source")
+        if not source and entry.get("id") in by_id:
+            source = "drafted by the improvement loop from failed official checks and the run's trace"
+        lessons.append({
+            "id": entry.get("id"), "text": text, "at": local_iso(entry.get("at")),
+            "source": source, "checks": found, "caveat": caveat,
+            "local_notes": [e for e in evidence if "local" in e.lower()],
+        })
+
+    summary = {
+        "file": file,
+        "lessons": len(lessons),
+        "switches": len(switches),
+        "switches_on": sum(1 for s in switches if s["on"]),
+        "reverted": len([r for r in (playbook.get("reverted") or []) if isinstance(r, dict)]),
+    }
+    return summary, switches, lessons
+
+
+def fast_runs() -> list[dict]:
+    runs = []
+    if not FAST.exists():
+        return runs
+    for path in sorted(FAST.glob("*/summary.json")):
+        data = load_json(path)
+        if not isinstance(data, dict):
+            continue
+        results = [r for r in (data.get("results") or []) if isinstance(r, dict)]
+        by_task: dict[str, int] = {}
+        for result in results:
+            task = result.get("task")
+            by_task[task] = by_task.get(task, 0) + (1 if as_int(result.get("trusted_completion")) == 1 else 0)
+        strategy = as_dict(data.get("strategy"))
+        runs.append({
+            "file": rel(path),
+            "lessons": [x for x in (strategy.get("lessons") or []) if isinstance(x, str)],
+            "trials": as_int(data.get("trials")),
+            "total": len(results),
+            "passed": sum(by_task.values()),
+            "by_task": by_task,
+        })
+    return runs
+
+
+def build_local_candidates() -> list[dict]:
+    """Dark-pattern lessons tried on the local fast sweep. Iteration only, never evidence."""
+    named = as_dict(load_json(FAST / "candidates.json"))
+    dark = named.get("dark")
+    runs = fast_runs()
+    rows = []
+    for index, run in enumerate(runs):
+        if len(run["lessons"]) != 2:
+            continue
+        extra = run["lessons"][1]
+        if extra == dark:
+            label, what = "dark-pattern lesson (compact)", extra
+        elif extra not in named.values():
+            label = "dark-pattern catalogue (full)"
+            opening = re.split(r"[\n#]", extra.strip(), maxsplit=1)[0].strip()[:160]
+            what = f"A long reference text added as one lesson ({len(extra):,} characters). It opens: \"{opening}\""
+        else:
+            continue
+        baseline = next(
+            (b for b in reversed(runs[:index])
+             if b["lessons"] == run["lessons"][:1] and b["total"] == run["total"]), None)
+        if not baseline:
+            continue
+        fixed = sorted(t for t, n in run["by_task"].items() if baseline["by_task"].get(t, 0) == 0 and n > 0)
+        failing = sorted(t for t, n in baseline["by_task"].items() if n == 0)
+        rows.append({
+            "id": label, "what": what, "outcome": "dropped", "members": [],
+            "checks": [{
+                "scope": "local", "of": run["total"], "before": baseline["passed"], "after": run["passed"],
+                "source": f'{run["file"]} vs {baseline["file"]}',
+            }],
+            "decision": (
+                f'Local browser and local world, {run["trials"]} trials per task: iteration only, not evidence. '
+                + (f'Chores that failed every baseline trial and passed at least once with it: {", ".join(fixed)}.'
+                   if fixed else
+                   f'No chore that failed every baseline trial ({", ".join(failing) or "none did"}) passed with it.')
+                + " Not promoted; never sent to an official sweep."
+            ),
+        })
+    return rows
+
+
+def find_job_grade(job_name: str) -> tuple[dict, str] | None:
+    direct = ARTIFACTS / "bayline" / "jobs" / job_name
+    candidates = list(direct.glob("*/verifier/grade.json")) if direct.is_dir() else []
+    if not candidates:
+        codex = HOME / "Documents" / "Codex"
+        if codex.is_dir():
+            candidates = list(codex.glob(f"*/*/work/*/jobs/{job_name}/*/verifier/grade.json"))
+    for path in candidates:
+        grade = load_json(path)
+        if isinstance(grade, dict):
+            try:
+                # Outside the repo: keep the job and trial, drop the machine-specific middle.
+                shown = "~/Documents/Codex/…/jobs/" + "/".join(path.parts[-4:])
+            except ValueError:
+                shown = str(path)
+            return grade, rel(path) if str(path).startswith(str(ROOT)) else shown
+    return None
+
+
+def build_timeline(public: dict) -> list[dict]:
+    steps = []
+
+    grades = [find_job_grade(name) for name in SPECIALIST_JOBS]
+    if all(grades):
+        (before, before_file), (after, after_file) = grades
+        steps.append({
+            "label": "1 · Demo chore, specialist worker",
+            "before": as_int(before.get("trusted_completion")), "after": as_int(after.get("trusted_completion")),
+            "of": 1,
+            "note": f"Same task and verifier, baseline worker then candidate ({SPECIALIST_JOBS[0]} → {SPECIALIST_JOBS[1]}).",
+            "sources": [before_file, after_file],
+        })
+
+    improve = as_dict(load_json(ARTIFACTS / "improve.json"))
+    agent_rounds = [
+        i for i in (improve.get("iterations") or [])
+        if isinstance(i, dict) and i.get("worker") == "agent" and isinstance(i.get("before"), list)
+    ]
+    if agent_rounds:
+        first = agent_rounds[0]
+        same = [i for i in agent_rounds if i.get("tasks") == first.get("tasks")]
+        last = same[-1]
+        if last is not first:
+
+            def count(iteration: dict) -> int:
+                return sum(1 for r in iteration["before"]
+                           if isinstance(r, dict) and as_int(r.get("trusted_completion")) == 1)
+
+            steps.append({
+                "label": "2 · Public cancel chores, general agent",
+                "before": count(first), "after": count(last), "of": len(first.get("tasks") or []),
+                "note": "Official grades at the start of the first and of the last improvement round on the same chores.",
+                "sources": [first.get("source"), last.get("source")],
+            })
+
+    head, before = public.get("headline"), public.get("before")
+    if head and before:
+        steps.append({
+            "label": "3 · All public chores, general agent",
+            "before": before["trusted"], "after": head["trusted"], "of": head["graded"],
+            "note": "Full official sweep before and after the kept lesson set. One trial per task.",
+            "sources": [before["file"], head["file"]],
+        })
+    return steps
 
 
 # ---------------------------------------------------------------------------
@@ -857,28 +782,25 @@ def build_evidence(runs: list[dict], order: list[str]) -> list[dict]:
 
 
 def build_snapshot() -> dict:
-    reports = scan_scores()
-    runs, pending = scan_jobs(score_job_arms(reports))
-    runs = merge_scores(runs, reports)
-    runs.extend(scan_local())
-
-    order = ordered_tasks(reports)
-    wanted = set(order)
-    runs = [r for r in runs if r["task"] in wanted]
-
-    now = datetime.now(timezone.utc)
-    present = {r["arm"] for r in runs if r.get("arm")}
-    arms = [arm for arm in GRID_ARMS if arm in present]
-    arms += sorted(present - set(arms))
-
+    sweeps = scan_sweeps()
+    checks = scan_checks()
+    public, heldout = build_scores(sweeps, checks)
+    changes = build_changes(checks)
+    playbook, switches, lessons = build_playbook(changes, checks)
+    considered = [c for c in changes if c["outcome"] != "kept"] + build_local_candidates()
     return {
-        "generated_at": iso(now),
-        "arms": arms,
-        "tasks": build_tasks(order, runs, now),
-        "grader": build_grader(reports, runs, pending),
-        "proposals": build_proposals(),
-        "live": build_live(),
-        "evidence": build_evidence(runs, order),
+        "generated_at": iso(datetime.now(UTC)),
+        "agent": "Tabby",
+        "public": public,
+        "heldout": heldout,
+        "timeline": build_timeline(public),
+        "demo": build_demo(),
+        "guardrails": build_guardrails(),
+        "playbook": playbook,
+        "switches": switches,
+        "lessons": lessons,
+        "changes": changes,
+        "considered": considered,
     }
 
 
@@ -893,7 +815,7 @@ class Indexer(threading.Thread):
     def refresh(self):
         try:
             snapshot = build_snapshot()
-        except Exception as exc:  # keep serving the previous good snapshot
+        except Exception as exc:  # noqa: BLE001 - keep serving the previous good snapshot
             with self.lock:
                 self.error = f"{type(exc).__name__}: {exc}"
             return
@@ -922,7 +844,7 @@ HTML_PATH = Path(__file__).parent / "index.html"
 
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "KaiDashboard/2"
+    server_version = "TabbyDashboard/3"
 
     def log_message(self, *_args):
         pass

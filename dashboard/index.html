@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Kai's agent · improvement and live run</title>
-<meta name="description" content="Trusted completion by playbook arm, the latest official grade, live cancellation evidence and the change proposals on disk.">
+<title>Tabby · Kai's personal agent</title>
+<meta name="description" content="Tabby's official scores, guardrails, lessons in use and the changes it tried on itself, each read from files on disk.">
 <script>
 try { const t = localStorage.getItem("kai-dashboard-theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch (e) {}
 </script>
@@ -26,11 +26,9 @@ try { const t = localStorage.getItem("kai-dashboard-theme"); if (t === "light" |
   --amb-bg:light-dark(#fbeccb,#33270f);
   --bad:light-dark(#a30f09,#ff6b62);
   --bad-bg:light-dark(#f8dbd8,#3a1715);
-  --local:light-dark(#2e5f73,#9fc2d2);
-  --local-bg:light-dark(#e2eef3,#14252d);
   --shadow:0 1px 2px light-dark(rgba(20,40,50,.06),rgba(0,0,0,.35)),0 10px 28px light-dark(rgba(20,40,50,.05),rgba(0,0,0,.18));
-  --r-card:16px;--r-btn:10px;--r-pill:999px;--r-cell:8px;
-  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;
+  --r-card:14px;--r-pill:999px;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
@@ -40,13 +38,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,ui-sans-
 a{color:var(--link);text-decoration:none}
 a:hover{text-decoration:underline}
 a:focus-visible,button:focus-visible{outline:2px solid var(--link);outline-offset:2px}
-.wrap{max-width:1160px;margin:0 auto;padding:0 var(--s4)}
-.topbar{border-bottom:1px solid var(--line);background:var(--bg)}
+[hidden]{display:none!important}
+.wrap{max-width:1160px;margin:0 auto;padding:0 16px}
+.topbar{border-bottom:1px solid var(--line)}
 .topbar-in{min-height:56px;display:flex;align-items:center;justify-content:space-between;gap:10px 12px;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
-.brand{display:flex;align-items:center;gap:10px;min-width:0}
-.mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:750;font-size:15px;letter-spacing:-.02em;flex:none}
+.brand{display:flex;align-items:center;gap:10px}
+.mark{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:750;font-size:15px;flex:none}
 h1{font-size:22px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:0}
-.tagline{font-size:12px;color:var(--mute);white-space:nowrap}
+.tagline{font-size:12px;color:var(--mute)}
 .head-tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .fresh{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:var(--r-pill);padding:5px 9px;font-variant-numeric:tabular-nums;background:var(--surface);white-space:nowrap}
 .fresh::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
@@ -56,134 +55,115 @@ h1{font-size:22px;line-height:1.15;font-weight:650;letter-spacing:-.02em;margin:
 .theme button{border:0;background:transparent;color:var(--mute);font:inherit;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:var(--r-pill);cursor:pointer;min-height:28px}
 .theme button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 main{padding:14px 0 36px}
-.grader{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);overflow:hidden}
-.grader-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-.g-cell{padding:9px 14px}
-.g-cell+.g-cell{border-left:1px solid var(--line)}
+.panel{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px 14px}
 .lbl{display:block;font-size:10px;line-height:1.2;font-weight:650;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
-.g-val{display:block;margin-top:3px;font-size:20px;line-height:1.15;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.g-val.warn{color:var(--amb)}
-.g-run{border-top:1px solid var(--line);padding:5px 14px;font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-.panel{margin-top:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow)}
-.matrix{padding:9px 12px 7px}
-.matrix-body{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:16px;align-items:start}
-.partial{border-left:1px solid var(--line);padding-left:16px}
-.pitem{margin-top:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface-2)}
-.pline{display:flex;align-items:baseline;gap:8px}
-.parm{font-size:11px;font-weight:650;color:var(--ink)}
-.pstat{margin-left:auto;font-size:12px;font-weight:650;font-variant-numeric:tabular-nums}
-.pstat.bad{color:var(--bad)}.pstat.amb{color:var(--amb)}.pstat.ok{color:var(--ok)}
-.ptasks{margin-top:3px;font-size:10.5px;color:var(--mute);overflow-wrap:anywhere}
-.live-panel,.proposals,.evidence-panel{padding:12px 14px}
-.ev-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
-.ev{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);font-size:11.5px}
-.ev:nth-child(1),.ev:nth-child(2){border-top:0}
-.ev-task{font:500 11.5px/1.3 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);min-width:205px;overflow-wrap:anywhere}
-.ev-arm{font-size:10.5px;color:var(--mute)}
-.ev-time{font-size:10.5px;color:var(--mute);font-variant-numeric:tabular-nums}
-.ev-links{margin-left:auto;display:flex;gap:10px;white-space:nowrap;font-size:11px}
-.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 h2{font-size:16px;line-height:1.2;font-weight:650;letter-spacing:-.02em;margin:0}
+.section-head{display:flex;align-items:baseline;justify-content:space-between;gap:4px 10px;flex-wrap:wrap;margin-bottom:8px}
 .note{font-size:11.5px;color:var(--mute)}
+.src{font:400 10.5px/1.35 var(--mono);color:var(--mute);overflow-wrap:anywhere}
+.mono{font-family:var(--mono)}
+.num{font-variant-numeric:tabular-nums}
+.empty{font-size:12.5px;color:var(--mute);padding:8px 0}
+
+/* headline tiles */
+.tiles{display:grid;grid-template-columns:1.25fr 1fr 1fr 1fr;gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);box-shadow:var(--shadow);padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+.tile .big{font-size:30px;line-height:1.1;font-weight:680;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tile.primary .big{font-size:40px}
+.tile .big small{font-size:15px;font-weight:600;color:var(--mute);letter-spacing:0;margin-left:6px}
+.tile .big.ok{color:var(--ok)}.tile .big.bad{color:var(--bad)}.tile .big.pend{color:var(--amb);font-size:24px}
+.tile .sub{font-size:12px;color:var(--ink)}
+.tile .sub b{font-weight:650}
+.tile .src{margin-top:auto;padding-top:4px}
+
+/* pills */
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:var(--r-pill);padding:2px 8px;font-size:10.5px;font-weight:700;letter-spacing:.01em;white-space:nowrap;background:var(--surface-2);color:var(--mute)}
+.pill.ok{background:var(--ok-bg);color:var(--ok)}
+.pill.bad{background:var(--bad-bg);color:var(--bad)}
+.pill.amb{background:var(--amb-bg);color:var(--amb)}
+
+/* timeline */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.step{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:9px 11px}
+.step .move{font-size:22px;font-weight:680;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:2px 0}
+.step .move .from{color:var(--mute)}
+.step .move .arrow{color:var(--mute);margin:0 6px;font-weight:400}
+.step .move .to{color:var(--ok)}
+.step .move small{font-size:12px;font-weight:600;color:var(--mute);margin-left:5px}
+.step p{margin:0 0 4px;font-size:11.5px;color:var(--ink)}
+table.hist{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}
+.hist th{font-size:10px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:left;padding:4px 8px 4px 0;border-bottom:1px solid var(--line)}
+.hist td{padding:5px 8px 5px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.hist tr:last-child td{border-bottom:0}
+.hist td.n{font-variant-numeric:tabular-nums;font-weight:650;white-space:nowrap}
 .table-wrap{overflow-x:auto}
-table.grid{width:100%;border-collapse:separate;border-spacing:2px;table-layout:fixed;font-variant-numeric:tabular-nums}
-.grid th,.grid td{padding:0}
-.grid thead th{font-size:10px;font-weight:650;letter-spacing:.04em;color:var(--mute);text-align:center;padding:0 2px 3px;vertical-align:bottom;white-space:nowrap}
-.grid thead th:first-child{text-align:left;padding-left:2px}
-.grid thead th .sm{display:none}
-.grid thead th .count{display:block;margin-top:2px;font-size:8px;font-weight:500;color:var(--mute);letter-spacing:0;text-transform:none;white-space:nowrap}
-.grid tbody th{font:500 11.5px/1.25 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);text-align:left;padding:4px 5px 4px 1px;vertical-align:middle;overflow-wrap:anywhere}
-.fail{display:inline-block;margin-left:6px;padding:1px 5px;border-radius:var(--r-pill);background:var(--bad-bg);color:var(--bad);font:700 9px/1.35 Inter,ui-sans-serif,sans-serif;letter-spacing:.01em;vertical-align:1px;white-space:nowrap}
-.grid tbody td{height:24px;text-align:center;vertical-align:middle;border-radius:var(--r-cell)}
-.grid th:first-child,.grid td:first-child{width:40%}
-.grid th:not(:first-child),.grid td:not(:first-child){width:30%}
-.cell .num{display:block;font-size:11.5px;font-weight:650;line-height:1.1}
-.cell .src{display:block;margin-top:1px;font-size:8px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;opacity:.8;line-height:1}
-.cell.ok{background:var(--ok-bg);color:var(--ok)}
-.cell.amb{background:var(--amb-bg);color:var(--amb)}
-.cell.bad{background:var(--bad-bg);color:var(--bad)}
-.cell.local{background:var(--local-bg);color:var(--local)}
-.cell.missing{background:var(--surface-2);color:var(--mute)}
-.cell.stale .src{opacity:.6}
-.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-size:10.5px;color:var(--mute)}
-.legend span{display:inline-flex;align-items:center;gap:5px}
-.matrix-note{margin:6px 0 0;font-size:10.5px;color:var(--mute)}
-.sw{width:9px;height:9px;border-radius:3px;display:inline-block;border:1px solid var(--line-strong)}
-.sw.ok{background:var(--ok-bg);border-color:var(--ok)}
-.sw.amb{background:var(--amb-bg);border-color:var(--amb)}
-.sw.bad{background:var(--bad-bg);border-color:var(--bad)}
-.sw.local{background:var(--local-bg);border-color:var(--local)}
-.sw.missing{background:var(--surface-2)}
-.sw.stale{background:var(--surface-2);border-style:dashed;opacity:.55}
-.live-task{font:500 11.5px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);letter-spacing:0;margin-left:5px;overflow-wrap:anywhere}
-.live-detail{margin:0 0 10px;padding:7px 10px;border-left:3px solid var(--amb);background:var(--amb-bg);color:var(--amb);font-size:12px;line-height:1.45}
-.live-detail.error{border-left-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
-.live-grid{display:grid;grid-template-columns:minmax(200px,.6fr) minmax(0,1.4fr);gap:16px;align-items:start}
-.live-meta{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px}
-.live-meta .wide{grid-column:1/-1}
-.live-meta a{display:inline-block;padding:6px 0}
-.val{display:block;margin-top:2px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
-.val.mono{font-family:ui-monospace,"SF Mono",Menlo,monospace;font-size:12px}
-.state{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-pill);padding:3px 8px;font-size:11px;font-weight:650;background:var(--surface-2);color:var(--mute);border:1px solid var(--line)}
-.state.done{background:var(--ok-bg);color:var(--ok);border-color:var(--ok)}
-.state.error,.state.failed{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
-.state.other{background:var(--amb-bg);color:var(--amb);border-color:var(--amb)}
-.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:start}
+
+/* chores */
+.chores{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+.chore{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:2px 10px;padding:6px 0;border-top:1px solid var(--line)}
+.chore:nth-child(1),.chore:nth-child(2){border-top:0}
+.chore .task{font:500 12px/1.3 var(--mono);overflow-wrap:anywhere}
+.chore .was{font-size:10.5px;color:var(--mute);white-space:nowrap}
+.chore .was.fixed{color:var(--ok);font-weight:650}
+.chore .ids{grid-column:1/-1}
+
+/* demo */
+.demo-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr);gap:14px;align-items:start}
+.run{border:1px solid var(--line);border-radius:10px;background:var(--surface-2);padding:9px 11px}
+.run.pass{border-color:var(--ok)}
+.run.fail{border-color:var(--bad)}
+.run-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 10px;font-size:12px;margin:0}
+.kv dt{color:var(--mute)}
+.kv dd{margin:0;overflow-wrap:anywhere}
+.run p{margin:6px 0 0;font-size:11.5px}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .shot{display:block;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface-2);color:var(--ink)}
 .shot:hover{border-color:var(--line-strong);text-decoration:none}
-.shot img{display:block;width:100%;height:auto;max-height:100px;object-fit:contain;background:var(--surface-2);padding:4px}
-.shot .cap{display:block;padding:6px 8px;font-size:10.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.shot-video{display:block;width:100%;max-height:260px;border-radius:10px;border:1px solid var(--line);background:#000}
-.empty{font-size:12.5px;color:var(--mute);padding:12px 0}
-.props{list-style:none;margin:0;padding:0}
-.prop{padding:9px 0;border-top:1px solid var(--line)}
-.prop:first-child{border-top:0;padding-top:0}
-.prop-line{display:flex;align-items:baseline;gap:7px 11px;flex-wrap:wrap}
-.pill{display:inline-flex;align-items:center;border-radius:var(--r-pill);padding:2px 7px;font-size:10px;font-weight:700;letter-spacing:.02em}
-.pill.accepted{background:var(--ok-bg);color:var(--ok)}
-.pill.rejected{background:var(--bad-bg);color:var(--bad)}
-.prop code{font:500 12px/1.3 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ink);overflow-wrap:anywhere}
-.delta{margin-left:auto;font-size:11.5px;font-weight:650;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
-.delta.pos{color:var(--ok)}
-.delta.neg{color:var(--bad)}
-.prop-tasks{margin-top:3px;font-size:11.5px;color:var(--mute);overflow-wrap:anywhere}
-@media(max-width:720px){
-  .topbar-in{min-height:56px}
-  .tagline{display:none}
-  .g-cell{padding:9px 10px}
-  .g-val{font-size:19px}
-  .g-run{padding:6px 11px;font-size:11px}
-  .matrix{padding:10px 10px 8px}
-  .grid thead th{font-size:9px;white-space:normal}
-  .grid thead th .count{font-size:7px}
-  .grid thead th .lg{display:none}
-  .grid thead th .sm{display:inline}
-  .grid tbody th{font-size:10.5px;padding:4px 3px 4px 1px}
-  .cell .num{font-size:11px}
-  .cell .src{font-size:7.5px}
-  .live-panel,.proposals,.evidence-panel{padding:10px 11px}
-  .ev-list{grid-template-columns:1fr}
-  .ev:nth-child(2){border-top:1px solid var(--line)}
-  .ev-task{min-width:0;width:100%}
-  .ev-links{margin-left:0}
-  .matrix-body{grid-template-columns:1fr}
-  .partial{border-left:0;border-top:1px solid var(--line);padding-left:0;padding-top:10px}
-  .live-task{font:500 11.5px/1.35 ui-monospace,"SF Mono",Menlo,monospace;color:var(--mute);letter-spacing:0;margin-left:5px;overflow-wrap:anywhere}
-.live-detail{margin:0 0 10px;padding:7px 10px;border-left:3px solid var(--amb);background:var(--amb-bg);color:var(--amb);font-size:12px;line-height:1.45}
-.live-detail.error{border-left-color:var(--bad);background:var(--bad-bg);color:var(--bad)}
-.live-grid{grid-template-columns:1fr}
-  .theme button{min-height:40px}
+.shot img{display:block;width:100%;height:110px;object-fit:contain;background:#fff;padding:4px}
+.shot .cap{display:block;padding:5px 7px;font-size:10.5px}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.dot{font:600 10px/1 var(--mono);padding:3px 5px;border-radius:5px;background:var(--ok-bg);color:var(--ok)}
+.dot.fail{background:var(--bad-bg);color:var(--bad)}
+
+/* two-column text sections */
+.cols{display:grid;grid-template-columns:1.35fr 1fr;gap:12px}
+.cols>.panel{margin-top:12px}
+.items{list-style:none;margin:0;padding:0}
+.item{padding:8px 0;border-top:1px solid var(--line)}
+.item:first-child{border-top:0;padding-top:0}
+.item-head{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap}
+.item-head strong{font-size:13px;font-weight:650}
+.item-head code{font:500 12px/1.3 var(--mono)}
+.item-head .right{margin-left:auto}
+.item p{margin:3px 0 2px;font-size:12.5px;line-height:1.45}
+.checks{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:3px;font-size:11.5px}
+.checks .c b{font-variant-numeric:tabular-nums;font-weight:680}
+.checks .c .up{color:var(--ok)}.checks .c .down{color:var(--bad)}.checks .c .flat{color:var(--mute)}
+.why{font-size:11.5px;color:var(--mute);margin-top:2px}
+
+@media(max-width:900px){
+  .tiles{grid-template-columns:1fr 1fr}
+  .demo-grid{grid-template-columns:1fr 1fr}
+  .demo-grid .shots-col{grid-column:1/-1}
+  .cols{grid-template-columns:1fr}
 }
-@media(max-width:420px){
-  .wrap{padding:0 16px}
-  .head-tools{gap:6px}
-  .g-cell{padding:9px 8px}
-  .g-val{font-size:18px}
-  .grid th:first-child,.grid td:first-child{width:44%}
-  .grid th:not(:first-child),.grid td:not(:first-child){width:28%}
-  .grid tbody th{font-size:10px}
-  .shot .cap{font-size:9.5px;padding:5px 6px}
-  .shot img{max-height:86px}
+@media(max-width:720px){
+  .tagline{display:none}
+  .steps{grid-template-columns:1fr}
+  .chores{grid-template-columns:1fr}
+  .hist thead{display:none}
+  .hist tr{display:block;padding:7px 0;border-bottom:1px solid var(--line)}
+  .hist tr:last-child{border-bottom:0}
+  .hist td{display:inline-block;border:0;padding:0 8px 2px 0}
+  .hist td:nth-child(n+4){display:block}
+  .chore:nth-child(2){border-top:1px solid var(--line)}
+  .demo-grid{grid-template-columns:1fr}
+  .theme button{min-height:40px}
+  .panel,.tile{padding:10px 11px}
+  .tile.primary{grid-column:1/-1}
+  .tile .big{font-size:24px}.tile.primary .big{font-size:34px}
+  .tile .big.pend{font-size:20px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -193,12 +173,12 @@ table.grid{width:100%;border-collapse:separate;border-spacing:2px;table-layout:f
 <header class="topbar">
   <div class="wrap topbar-in">
     <div class="brand">
-      <span class="mark" aria-hidden="true">K</span>
-      <h1>Kai's agent</h1>
-      <span class="tagline">Improvement &amp; live run</span>
+      <span class="mark" aria-hidden="true">T</span>
+      <h1>Tabby</h1>
+      <span class="tagline">Kai's personal agent · does money chores in a real browser and improves from its own traces</span>
     </div>
     <div class="head-tools">
-      <span class="fresh" id="fresh" title="Age of the indexed data">—</span>
+      <span class="fresh" id="fresh" title="Age of the indexed data; every figure is re-read from disk every 10 seconds">—</span>
       <div class="theme" role="group" aria-label="Theme">
         <button type="button" data-theme="light" aria-pressed="false">Light</button>
         <button type="button" data-theme="dark" aria-pressed="false">Dark</button>
@@ -208,86 +188,77 @@ table.grid{width:100%;border-collapse:separate;border-spacing:2px;table-layout:f
 </header>
 
 <main class="wrap">
-  <section class="grader" aria-label="Official grader status">
-    <div class="grader-grid">
-      <div class="g-cell">
-        <span class="lbl" id="gradeLabel">Public sweep</span>
-        <strong class="g-val" id="gradeAt">—</strong>
-      </div>
-      <div class="g-cell">
-        <span class="lbl">Trusted</span>
-        <strong class="g-val" id="gradeTrusted">—</strong>
-      </div>
-      <div class="g-cell">
-        <span class="lbl">Setup failures</span>
-        <strong class="g-val" id="gradeFails">—</strong>
-      </div>
-    </div>
-    <div class="g-run" id="runCounts">—</div>
+  <section class="tiles" aria-label="Headline results">
+    <div class="tile primary" id="tilePublic"></div>
+    <div class="tile" id="tileHeldout"></div>
+    <div class="tile" id="tileDemo"></div>
+    <div class="tile" id="tilePlaybook"></div>
   </section>
 
-  <section class="panel matrix" aria-labelledby="matrix-title">
+  <section class="panel" id="secTimeline" aria-labelledby="timeline-title">
     <div class="section-head">
-      <h2 id="matrix-title">Task × official sweep</h2>
-      <span class="note">complete 14-task sweeps · pass / attempts</span>
+      <h2 id="timeline-title">How the score moved</h2>
+      <span class="note">official verifier only · one trial per task unless stated</span>
     </div>
-    <div class="matrix-body">
-      <div class="table-wrap">
-        <table class="grid" id="grid" aria-label="Task by complete official sweep"></table>
+    <div class="steps" id="steps" hidden></div>
+    <div class="table-wrap"><table class="hist" id="history" aria-label="Official public sweeps"></table></div>
+  </section>
+
+  <section class="panel" aria-labelledby="chores-title">
+    <div class="section-head">
+      <h2 id="chores-title">Public chores, latest official sweep</h2>
+      <span class="note" id="choresNote">—</span>
+    </div>
+    <ul class="chores" id="chores"></ul>
+  </section>
+
+  <section class="panel" id="secHeldChores" aria-labelledby="held-title" hidden>
+    <div class="section-head">
+      <h2 id="held-title">Held-out chores</h2>
+      <span class="note" id="heldNote">—</span>
+    </div>
+    <ul class="chores" id="heldChores"></ul>
+  </section>
+
+  <section class="panel" aria-labelledby="demo-title">
+    <div class="section-head">
+      <h2 id="demo-title">Specialist demo: cancel the dog-food subscription</h2>
+      <span class="note" id="demoNote">—</span>
+    </div>
+    <div class="demo-grid" id="demo"></div>
+  </section>
+
+  <div class="cols" id="secRules" hidden>
+    <section class="panel" aria-labelledby="guard-title">
+      <div class="section-head">
+        <h2 id="guard-title">Guardrails</h2>
+        <span class="note">enforced in code, not in the prompt</span>
       </div>
-      <aside class="partial" id="partial" aria-label="Partial historical arms"></aside>
-    </div>
-    <div class="legend" aria-label="Cell colours">
-      <span><i class="sw bad"></i>under 40% trusted</span>
-      <span><i class="sw amb"></i>40–79% trusted</span>
-      <span><i class="sw ok"></i>80%+ trusted</span>
-      <span><i class="sw stale"></i>faded tick = older than 30 min</span>
-    </div>
-  </section>
-
-  <section class="panel evidence-panel" aria-labelledby="evidence-title">
-    <div class="section-head">
-      <h2 id="evidence-title">Run evidence</h2>
-      <span class="note">public sweep run per chore · trace + Notte session</span>
-    </div>
-    <ul class="ev-list" id="evidence"></ul>
-  </section>
-
-  <section class="panel live-panel" aria-labelledby="live-title">
-    <div class="section-head">
-      <h2 id="live-title">Live <span class="live-task" id="liveTask">—</span></h2>
-      <span class="state" id="liveState">—</span>
-    </div>
-    <p class="live-detail" id="liveDetail" hidden></p>
-    <div class="live-grid">
-      <div class="live-meta">
-        <div>
-          <span class="lbl">Confirmation</span>
-          <span class="val mono" id="liveConf">—</span>
-        </div>
-        <div>
-          <span class="lbl">Spend</span>
-          <span class="val" id="liveSpend">—</span>
-        </div>
-        <div>
-          <span class="lbl">Run</span>
-          <span class="val mono" id="liveRun">—</span>
-        </div>
-        <div class="wide">
-          <span class="lbl">Viewer</span>
-          <span class="val" id="liveViewer">—</span>
-        </div>
+      <ul class="items" id="guardrails"></ul>
+    </section>
+    <section class="panel" aria-labelledby="switch-title">
+      <div class="section-head">
+        <h2 id="switch-title">Strategy switches</h2>
+        <span class="note" id="switchNote">—</span>
       </div>
-      <div class="shots" id="shots" aria-label="Latest screenshots"></div>
+      <ul class="items" id="switches"></ul>
+    </section>
+  </div>
+
+  <section class="panel" id="secLessons" aria-labelledby="lessons-title" hidden>
+    <div class="section-head">
+      <h2 id="lessons-title">Lessons in use</h2>
+      <span class="note" id="lessonsNote">—</span>
     </div>
+    <ol class="items" id="lessons"></ol>
   </section>
 
-  <section class="panel proposals" aria-labelledby="props-title">
+  <section class="panel" aria-labelledby="changes-title">
     <div class="section-head">
-      <h2 id="props-title">Proposals</h2>
-      <span class="note" id="propCount">—</span>
+      <h2 id="changes-title">Changes Tabby tried on itself</h2>
+      <span class="note" id="changesNote">—</span>
     </div>
-    <ol class="props" id="props"></ol>
+    <ol class="items" id="changes"></ol>
   </section>
 </main>
 
@@ -302,6 +273,9 @@ const timeHM = (value) => {
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleTimeString([], {hour: "2-digit", minute: "2-digit", hour12: false});
 };
+const src = (file, prefix) => file ? `<span class="src" title="${esc(file)}">${esc(prefix || "")}${esc(file)}</span>` : "";
+const short = (id) => id ? String(id).slice(0, 8) : "";
+const trials = (n) => n == null ? "" : n === 1 ? "1 trial per task" : `${n} trials per task`;
 
 const THEME_KEY = "kai-dashboard-theme";
 const systemTheme = () => (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
@@ -321,189 +295,274 @@ if (window.matchMedia) {
   const query = matchMedia("(prefers-color-scheme: dark)");
   const follow = (event) => { if (!storedTheme()) applyTheme(event.matches ? "dark" : "light", false); };
   if (query.addEventListener) query.addEventListener("change", follow);
-  else if (query.addListener) query.addListener(follow);
 }
 
 let lastGenerated = null;
 let lastOk = null;
 let fetchFailed = false;
 
-function renderGrader(grader) {
-  $("gradeLabel").textContent = grader.label || "Public sweep";
-  $("gradeAt").textContent = timeHM(grader.last_grade_at);
-  $("gradeTrusted").textContent =
-    grader.trusted != null && grader.graded != null ? `${grader.trusted}/${grader.graded}` : "—";
-  const failures = grader.setup_failures;
-  $("gradeFails").textContent = failures != null ? String(failures) : "—";
-  $("gradeFails").classList.toggle("warn", failures != null && failures > 0);
-  const runs = grader.official_runs != null ? grader.official_runs : "—";
-  const local = grader.local_runs != null ? grader.local_runs : "—";
-  const pending = grader.pending != null ? grader.pending : "—";
-  $("runCounts").textContent = `${runs} official runs · ${local} local self-reports · ${pending} pending`;
+function sweepFacts(sweep) {
+  const bits = [];
+  if (sweep.trials_per_task != null) bits.push(trials(sweep.trials_per_task));
+  bits.push(`${sweep.setup_excluded} setup failure${sweep.setup_excluded === 1 ? "" : "s"} excluded`);
+  if (sweep.graded !== sweep.tasks) bits.push(`${sweep.graded} of ${sweep.tasks} tasks graded`);
+  bits.push(`started ${timeHM(sweep.started)}`);
+  return bits.join(" · ");
 }
 
-function armLabel(arm) {
-  const labels = {"public-sweep": "public sweep", "score-public-payroute": "public payroute"};
-  return labels[arm] || arm;
-}
-
-function cellMarkup(task, arm) {
-  const cell = task.cells ? task.cells[arm] : null;
-  if (!cell || !cell.total) {
-    return `<td class="cell missing" title="${esc(task.id + " · " + armLabel(arm) + ": no run")}"><span class="num">—</span></td>`;
-  }
-  const ratio = cell.pass / cell.total;
-  const kind = cell.source === "local" ? "local" : ratio < 0.4 ? "bad" : ratio < 0.8 ? "amb" : "ok";
-  const stale = cell.stale ? " stale" : "";
-  const source = cell.source === "local" ? "local" : "official";
-  const title = `${task.id} · ${armLabel(arm)}: ${cell.pass}/${cell.total} ${source}${cell.stale ? " · older than 30 minutes" : ""}`;
-  return `<td class="cell ${kind}${stale}" title="${esc(title)}"><span class="num">${cell.pass}/${cell.total}</span><span class="src">${source}</span></td>`;
-}
-
-function renderMatrix(tasks) {
-  const allArms = ["baseline", "playbook-on", "playbook-off", "candidate", "public-sweep"];
-  const short = {"baseline": "base", "playbook-on": "pb-on", "playbook-off": "pb-off", "candidate": "cand", "public-sweep": "sweep"};
-  const complete = allArms.filter((arm) => tasks.length && tasks.every((task) => task.cells && task.cells[arm] && task.cells[arm].total));
-  const mainArms = complete.length ? complete : allArms.filter((arm) => tasks.some((task) => task.cells && task.cells[arm] && task.cells[arm].total));
-  const partialArms = allArms.filter((arm) => !mainArms.includes(arm) && tasks.some((task) => task.cells && task.cells[arm] && task.cells[arm].total));
-
-  const head = `<thead><tr><th scope="col">Task</th>${mainArms.map((arm) => `<th scope="col" aria-label="${esc(armLabel(arm))}"><span class="lg">${esc(armLabel(arm))}</span><span class="sm">${esc(short[arm] || arm)}</span></th>`).join("")}</tr></thead>`;
-  if (!tasks.length) {
-    $("grid").innerHTML = head + `<tbody><tr><td class="empty" colspan="${mainArms.length + 1}">No tasks on disk yet.</td></tr></tbody>`;
-    renderPartial(partialArms, tasks);
-    return;
-  }
-  const body = tasks.map((task) => {
-    const failedIn = mainArms.filter((arm) => {
-      const cell = task.cells ? task.cells[arm] : null;
-      return cell && cell.source === "official" && cell.pass === 0;
-    });
-    const failed = failedIn.length
-      ? `<span class="fail" title="Failed in ${esc(failedIn.map(armLabel).join(", "))}">Failed</span>`
-      : "";
-    return `<tr><th scope="row"><span class="task-name">${esc(task.id)}</span>${failed}</th>${mainArms.map((arm) => cellMarkup(task, arm)).join("")}</tr>`;
-  }).join("");
-  $("grid").innerHTML = head + `<tbody>${body}</tbody>`;
-  renderPartial(partialArms, tasks);
-}
-
-function renderPartial(partialArms, tasks) {
-  if (!partialArms.length) {
-    $("partial").innerHTML = `<span class="lbl">Partial historical arms</span><div class="empty">No partial arms.</div>`;
-    return;
-  }
-  const items = partialArms.map((arm) => {
-    const rows = tasks.map((task) => ({id: task.id, cell: task.cells ? task.cells[arm] : null})).filter((row) => row.cell && row.cell.total);
-    const pass = rows.reduce((sum, row) => sum + row.cell.pass, 0);
-    const total = rows.reduce((sum, row) => sum + row.cell.total, 0);
-    const ratio = total ? pass / total : 0;
-    const kind = ratio < 0.4 ? "bad" : ratio < 0.8 ? "amb" : "ok";
-    return `<div class="pitem"><div class="pline"><span class="parm">${esc(armLabel(arm))}</span><span class="pstat ${kind}">${pass}/${total}</span></div>`
-      + `<div class="ptasks">${esc(rows.map((row) => row.id).join(" · "))}</div></div>`;
-  }).join("");
-  $("partial").innerHTML = `<span class="lbl">Partial historical arms</span><div class="note" style="margin-top:2px">only tasks these arms actually ran</div>${items}`;
-}
-
-function renderEvidence(evidence) {
-  if (!evidence.length) {
-    $("evidence").innerHTML = `<li class="empty">No official runs on disk yet.</li>`;
-    return;
-  }
-  $("evidence").innerHTML = evidence.map((row) => {
-    const status = row.ok == null
-      ? `<span class="pill">—</span>`
-      : `<span class="pill ${row.ok ? "accepted" : "rejected"}">${row.ok ? "Pass" : "Failed"}</span>`;
-    const trace = row.trace_url
-      ? `<a href="${esc(row.trace_url)}" target="_blank" rel="noreferrer" title="Open traceroot run">Trace ↗</a>`
-      : `<span class="note">no trace</span>`;
-    const notte = row.notte_viewer
-      ? `<a href="${esc(row.notte_viewer)}" target="_blank" rel="noreferrer" title="Notte session ${esc(row.notte_session || "")}">Notte ↗</a>`
-      : `<span class="note">no Notte</span>`;
-    return `<li class="ev"><span class="ev-task" title="${esc(row.job_id || "")}">${esc(row.task)}</span>${status}`
-      + `<span class="ev-arm">${esc(row.arm ? armLabel(row.arm) : "—")}</span><span class="ev-time">${timeHM(row.at)}</span>`
-      + `<span class="ev-links">${trace}${notte}</span></li>`;
-  }).join("");
-}
-
-function renderLive(live) {
-  const state = live.state || null;
-  const detail = $("liveDetail");
-  if (state && state !== "done" && (live.summary || live.last_success)) {
-    const bits = [];
-    if (live.summary) bits.push(live.summary);
-    if (live.last_success) {
-      const success = live.last_success;
-      bits.push(`Last successful run ${success.run_id}${success.confirmation ? ` · ${success.confirmation}` : ""}.`);
-    }
-    detail.textContent = bits.join(" ");
-    detail.className = "live-detail " + ((state === "failed" || state === "error") ? "error" : "");
-    detail.hidden = false;
+function renderTiles(data) {
+  const pub = data.public || {};
+  const head = pub.headline;
+  if (head) {
+    const before = pub.before;
+    $("tilePublic").innerHTML =
+      `<span class="lbl">Public chores · official verifier</span>`
+      + `<span class="big ${head.trusted === head.graded ? "ok" : ""}">${head.trusted}/${head.graded}<small>trusted completion</small></span>`
+      + (before ? `<span class="sub">Before the latest lessons: <b class="num">${before.trusted}/${before.graded}</b></span>` : "")
+      + `<span class="note">${esc(sweepFacts(head))}</span>`
+      + src(head.file) + (before ? src(before.file, "before: ") : "");
   } else {
-    detail.hidden = true;
-    detail.textContent = "";
+    $("tilePublic").innerHTML = `<span class="lbl">Public chores · official verifier</span><span class="big pend">not run</span><span class="src">artifacts/graded-sweep*.json</span>`;
   }
-  $("liveState").textContent = state || "—";
-  $("liveState").className = "state " + (!state ? "" : state === "done" ? "done" : (state === "failed" || state === "error") ? "error" : "other");
-  $("liveTask").textContent = live.task || "—";
-  $("liveConf").textContent = live.confirmation || "—";
-  $("liveSpend").textContent = money(live.spend_cents);
-  $("liveRun").textContent = live.run_id || "—";
 
-  if (live.notte_viewer) {
-    $("liveViewer").innerHTML = `<a href="${esc(live.notte_viewer)}" target="_blank" rel="noreferrer">Open Notte viewer ↗</a>`;
+  const held = data.heldout || {};
+  if (held.sweep) {
+    const s = held.sweep;
+    $("tileHeldout").innerHTML =
+      `<span class="lbl">Held-out chores · official verifier</span>`
+      + `<span class="big">${s.trusted}/${s.graded}<small>trusted</small></span>`
+      + `<span class="note">${esc(sweepFacts(s))} · never mixed into the public score</span>` + src(s.file);
   } else {
-    $("liveViewer").textContent = "—";
+    $("tileHeldout").innerHTML =
+      `<span class="lbl">Held-out chores · official verifier</span>`
+      + `<span class="big pend">pending</span>`
+      + `<span class="sub">${held.unlock ? `Tasks unlock at <b class="num">${esc(held.unlock)}</b>` : "Not run yet"}</span>`
+      + `<span class="note">Shown here as soon as the file exists; never mixed into the public score.</span>`
+      + src(held.expected_file, "waiting for ");
   }
 
-  if (live.video) {
-    $("shots").innerHTML = `<video class="shot-video" controls preload="metadata" src="${esc(live.video)}"></video>`;
-    return;
+  const demo = data.demo || {};
+  const latest = demo.latest;
+  if (latest) {
+    const ok = latest.passed === true;
+    const last = demo.last_pass;
+    $("tileDemo").innerHTML =
+      `<span class="lbl">Specialist demo · latest make demo</span>`
+      + `<span class="big ${ok ? "ok" : "bad"}">${ok ? "Passed" : "Not passed"}</span>`
+      + `<span class="sub">Run <b class="mono">${esc(latest.run_id)}</b> at ${timeHM(latest.at)}`
+      + (ok && latest.confirmation ? ` · <b class="mono">${esc(latest.confirmation)}</b> · ${money(latest.spend_cents)} spent` : "") + `</span>`
+      + `<span class="note">${demo.passed_runs} of ${demo.total_runs} demo runs on disk passed`
+      + (!ok && last ? ` · last pass ${esc(last.run_id)} (${esc(last.confirmation || "no confirmation")})` : "") + `</span>`
+      + src(latest.dir + "/summary.json");
+  } else {
+    $("tileDemo").innerHTML = `<span class="lbl">Specialist demo · latest make demo</span><span class="big pend">not run</span><span class="src">artifacts/demo/</span>`;
   }
-  const screenshots = live.screenshots || [];
-  if (!screenshots.length) {
-    $("shots").innerHTML = `<div class="empty">No screenshots captured yet.</div>`;
-    return;
+
+  const playbook = data.playbook;
+  if (playbook) {
+    $("tilePlaybook").innerHTML =
+      `<span class="lbl">Playbook in use</span>`
+      + `<span class="big">${playbook.lessons}<small>lesson${playbook.lessons === 1 ? "" : "s"}</small></span>`
+      + `<span class="sub"><b class="num">${playbook.switches_on}</b> of ${playbook.switches} strategy switches on</span>`
+      + `<span class="note">${playbook.reverted} change${playbook.reverted === 1 ? "" : "s"} reverted after a full sweep</span>`
+      + src(playbook.file);
+  } else {
+    const changes = data.changes || [];
+    const kept = changes.filter((c) => c.outcome === "kept").length;
+    $("tilePlaybook").innerHTML =
+      `<span class="lbl">Self-improvement</span>`
+      + `<span class="big">${changes.length}<small>changes tried</small></span>`
+      + `<span class="sub"><b class="num">${kept}</b> kept · <b class="num">${changes.length - kept}</b> rejected or reverted</span>`
+      + src("artifacts/improve.json");
   }
-  $("shots").innerHTML = screenshots.map((shot) => {
-    const run = shot.run && shot.run !== live.run_id ? ` · ${shot.run}` : "";
-    return `<a class="shot" href="${esc(shot.url)}" target="_blank" rel="noreferrer" title="Open ${esc(shot.name)} full size">`
-      + `<img src="${esc(shot.url)}" alt="${esc(shot.name)}" loading="lazy">`
-      + `<span class="cap">${esc(shot.name)}${esc(run)}</span></a>`;
-  }).join("");
 }
 
-function renderProposals(proposals) {
-  const accepted = proposals.filter((p) => p.ok).length;
-  const rejected = proposals.length - accepted;
-  $("propCount").textContent = proposals.length
-    ? `${proposals.length} proposals · ${accepted} accepted · ${rejected} rejected`
-    : "No proposals recorded yet";
-  if (!proposals.length) {
-    $("props").innerHTML = `<li class="empty">No proposals recorded yet.</li>`;
+function renderTimeline(data) {
+  const steps = data.timeline || [];
+  $("steps").hidden = !steps.length;
+  $("steps").innerHTML = steps.map((step) => {
+    const down = step.after < step.before;
+    return `<div class="step"><span class="lbl">${esc(step.label)}</span>`
+      + `<div class="move"><span class="from">${step.before}</span><span class="arrow">→</span><span class="to"${down ? ' style="color:var(--bad)"' : ""}>${step.after}</span><small>of ${step.of}</small></div>`
+      + `<p>${esc(step.note || "")}</p>`
+      + (step.sources || []).map((file) => src(file)).join("<br>") + `</div>`;
+  }).join("");
+
+  const history = (data.public || {}).history || [];
+  const roles = {
+    current: ["ok", "Current score"],
+    before: ["", "Previous score"],
+    earlier: ["", "Earlier score"],
+    rejected: ["bad", "Candidate check · reverted"],
+    invalid: ["amb", "Invalid · not counted"],
+  };
+  if (!history.length) {
+    $("history").innerHTML = `<tbody><tr><td class="empty">No official sweep on disk yet.</td></tr></tbody>`;
     return;
   }
-  $("props").innerHTML = proposals.map((proposal) => {
-    const delta = proposal.delta == null ? "—" : `${proposal.delta > 0 ? "+" : ""}${proposal.delta} trusted`;
-    const deltaClass = proposal.delta == null || proposal.delta === 0 ? "" : proposal.delta > 0 ? "pos" : "neg";
-    const tasks = (proposal.tasks || []).join(" · ");
-    const commit = proposal.commit ? ` · commit ${proposal.commit}` : "";
-    return `<li class="prop">`
-      + `<div class="prop-line"><span class="pill ${proposal.ok ? "accepted" : "rejected"}">${proposal.ok ? "Accepted" : "Rejected"}</span>`
-      + `<code>${esc(proposal.id)}</code><span class="delta ${deltaClass}">${esc(delta)}</span></div>`
-      + (tasks ? `<div class="prop-tasks">${esc(tasks)}${esc(commit)}</div>` : "")
-      + `</li>`;
-  }).join("");
+  $("history").innerHTML =
+    `<thead><tr><th>Started</th><th>Trusted</th><th>Role</th><th>What it tested</th><th>File</th></tr></thead><tbody>`
+    + history.map((row) => {
+      const [kind, label] = roles[row.role] || ["", row.role];
+      const what = row.role === "invalid"
+        ? `Excluded: ${row.invalid_reason || "invalid run"}`
+        : row.decision ? `${row.change_id}: ${row.decision}` : "Promoted playbook at the time";
+      return `<tr><td class="num">${timeHM(row.started)}</td>`
+        + `<td class="n">${row.trusted == null ? "—" : `${row.trusted}/${row.graded}`}</td>`
+        + `<td><span class="pill ${kind}">${esc(label)}</span></td>`
+        + `<td>${esc(what)}</td><td>${src(row.file)}</td></tr>`;
+    }).join("") + `</tbody>`;
+}
+
+function choreMarkup(row, showBefore) {
+  const status = `<span class="pill ${row.ok ? "ok" : "bad"}">${row.ok ? "✓ Pass" : "✗ Fail"}</span>`;
+  let was = "";
+  if (showBefore && row.before_ok != null) {
+    was = row.before_ok === row.ok
+      ? `<span class="was">was ${row.before_ok ? "pass" : "fail"}</span>`
+      : `<span class="was ${row.ok ? "fixed" : ""}" title="${esc((row.before_failed_checks || []).join(", "))}">was ${row.before_ok ? "pass" : "fail"}${row.ok && (row.before_failed_checks || []).length ? ": " + esc(row.before_failed_checks.join(", ")) : ""}</span>`;
+  }
+  const trace = row.trace_id
+    ? (row.trace_url
+        ? `<a href="${esc(row.trace_url)}" target="_blank" rel="noreferrer">${esc(row.trace_id)}</a>`
+        : esc(row.trace_id))
+    : "none";
+  const failed = !row.ok && (row.failed_checks || []).length ? ` · failed: ${esc(row.failed_checks.join(", "))}` : "";
+  return `<li class="chore"><span class="task">${esc(row.task)}</span>${was || "<span></span>"}${status}`
+    + `<span class="src ids" title="${esc(row.grade_json || "")}">TraceRoot ${trace}`
+    + (row.notte_session ? ` · Notte ${esc(short(row.notte_session))}` : "") + ` · graded ${timeHM(row.at)}${failed}</span></li>`;
+}
+
+function renderChores(data) {
+  const pub = data.public || {};
+  const rows = pub.chores || [];
+  const head = pub.headline;
+  $("choresNote").innerHTML = head ? `${esc(trials(head.trials_per_task))} · hover a row id for its grade.json · ${src(head.file)}` : "not run";
+  $("chores").innerHTML = rows.length ? rows.map((row) => choreMarkup(row, true)).join("") : `<li class="empty">No official sweep on disk yet.</li>`;
+
+  const held = data.heldout || {};
+  $("secHeldChores").hidden = !(held.chores || []).length;
+  if (held.sweep) {
+    $("heldNote").innerHTML = `${esc(trials(held.sweep.trials_per_task))} · ${src(held.sweep.file)}`;
+    $("heldChores").innerHTML = held.chores.map((row) => choreMarkup(row, false)).join("");
+  }
+}
+
+function runCard(run, title) {
+  if (!run) return `<div class="run"><span class="lbl">${esc(title)}</span><div class="empty">none on disk</div></div>`;
+  const ok = run.passed === true;
+  const rows = [
+    ["Official grade", `trusted completion ${run.trusted_completion ?? "—"}` + ((run.failed_checks || []).length ? ` · failed: ${run.failed_checks.join(", ")}` : "")],
+    ["Worker state", run.worker_state || "—"],
+    ["Confirmation", run.confirmation || "none"],
+    ["Spend", money(run.spend_cents)],
+    ["Cancelled via", run.cancelled_via || "—"],
+    ["Notte Function run", run.function_run_status ? `${run.function_run_status} (${short(run.function_run_id)})` : "—"],
+    ["Account", run.account_after || run.account_before || "—"],
+    ["TraceRoot run", run.trace_id || "—"],
+    ["Job", run.job || "—"],
+  ];
+  return `<div class="run ${ok ? "pass" : "fail"}"><div class="run-head"><span class="lbl">${esc(title)} · ${esc(run.run_id)} · ${timeHM(run.at)}</span>`
+    + `<span class="pill ${ok ? "ok" : "bad"}">${ok ? "✓ Passed" : "✗ Not passed"}</span></div>`
+    + `<dl class="kv">${rows.map(([k, v]) => `<dt>${esc(k)}</dt><dd class="${/run|Job|Confirmation/.test(k) ? "mono" : ""}">${esc(v)}</dd>`).join("")}</dl>`
+    + (run.worker_summary ? `<p>${esc(run.worker_summary)}</p>` : "")
+    + src(run.dir + "/summary.json") + `</div>`;
+}
+
+function renderDemo(data) {
+  const demo = data.demo || {};
+  $("demoNote").textContent = demo.total_runs
+    ? `make demo · purpose-built cancel worker + Notte Function · ${demo.passed_runs} of ${demo.total_runs} runs on disk passed`
+    : "make demo has not been run";
+  const latest = demo.latest;
+  const last = demo.last_pass;
+  const same = latest && last && latest.run_id === last.run_id;
+  const fn = demo.function;
+  const shots = (demo.shots || []).map((shot) =>
+    `<a class="shot" href="${esc(shot.url)}" target="_blank" rel="noreferrer" title="${esc(shot.file)}">`
+    + `<img src="${esc(shot.url)}" alt="${esc(shot.name)}" loading="lazy"><span class="cap">${esc(shot.name)}<br>${src(shot.file)}</span></a>`).join("");
+  const dots = (demo.runs || []).map((run) =>
+    `<span class="dot ${run.passed ? "" : "fail"}" title="${esc(run.run_id)}: ${run.passed ? "passed" : "not passed"}${run.confirmation ? " · " + esc(run.confirmation) : ""}">${run.passed ? "✓" : "✗"} ${esc(run.run_id)}</span>`).join("");
+  $("demo").innerHTML =
+    runCard(latest, "Latest run")
+    + (same ? "" : runCard(last, "Last passing run"))
+    + `<div class="shots-col"${same ? ' style="grid-column:span 2"' : ""}><span class="lbl">Evidence on disk · source file under each image</span>`
+    + `<div class="shots" style="margin-top:6px">${shots || '<div class="empty">No screenshots on disk.</div>'}</div>`
+    + (fn ? `<div class="note" style="margin-top:8px">Notte Function <b>${esc(fn.name || "")}</b> <span class="mono">${esc(fn.function_id || "")}</span> ${esc(fn.version || "")}<br>${src(fn.file)}</div>` : "")
+    + `<div class="lbl" style="margin-top:10px">Every demo run on disk</div><div class="dots">${dots}</div></div>`;
+}
+
+function checkMarkup(check) {
+  const scope = check.scope === "full" ? `Full public sweep`
+    : check.scope === "local" ? `Local, iteration only`
+    : `Targeted check on ${check.of} chore${check.of === 1 ? "" : "s"}`;
+  const dir = check.after > check.before ? "up" : check.after < check.before ? "down" : "flat";
+  const extra = (check.regressed_tasks || []).length ? ` · regressed: ${check.regressed_tasks.join(", ")}` : "";
+  return `<span class="c">${esc(scope)}: <b class="${dir}">${check.before} → ${check.after}</b> of ${check.of ?? "—"}${esc(extra)} ${src(check.source)}</span>`;
+}
+
+const OUTCOMES = {
+  "kept": ["ok", "Kept"],
+  "rejected": ["bad", "Rejected"],
+  "reverted": ["bad", "Reverted after full sweep"],
+  "rejected-then-kept": ["amb", "Rejected alone · kept later in a set"],
+  "dropped": ["bad", "Dropped"],
+};
+
+function changeMarkup(change) {
+  const [kind, label] = OUTCOMES[change.outcome] || ["", change.outcome || "—"];
+  const members = (change.members || []).length ? `<div class="why">Set of ${change.members.length}: ${esc(change.members.join(", "))}</div>` : "";
+  const why = change.decision ? `<div class="why">${esc(change.decision)}</div>` : "";
+  const later = change.kept_in ? `<div class="why">Later kept as part of ${esc(change.kept_in)} ${src(change.kept_source)}</div>` : "";
+  return `<li class="item"><div class="item-head"><code>${esc(change.id)}</code><span class="pill ${kind} right">${esc(label)}</span></div>`
+    + `<p>${esc(change.what || "")}</p>${members}`
+    + `<div class="checks">${(change.checks || []).map(checkMarkup).join("")}</div>${why}${later}</li>`;
+}
+
+function renderChanges(data) {
+  const considered = data.considered;
+  const rows = considered || data.changes || [];
+  $("changes-title").textContent = considered ? "Considered and not promoted" : "Changes Tabby tried on itself";
+  $("changesNote").textContent = considered
+    ? "each change is checked by the official verifier before and after; any regression fails the gate"
+    : "what the change was · official before → after · kept, rejected or reverted";
+  $("changes").innerHTML = rows.length ? rows.map(changeMarkup).join("") : `<li class="empty">Nothing recorded in artifacts/improve.json yet.</li>`;
+}
+
+function renderRules(data) {
+  const guardrails = data.guardrails || [];
+  const switches = data.switches || [];
+  $("secRules").hidden = !(guardrails.length || switches.length);
+  $("guardrails").innerHTML = guardrails.map((g) =>
+    `<li class="item"><div class="item-head"><strong>${esc(g.title)}</strong>${g.in_source ? "" : '<span class="pill amb right">enforcing code not found — check</span>'}</div><p>${esc(g.text)}</p>${src(g.file)}</li>`).join("");
+  $("switchNote").textContent = switches.length ? `${switches.filter((s) => s.on).length} of ${switches.length} on` : "—";
+  $("switches").innerHTML = switches.map((s) =>
+    `<li class="item"><div class="item-head"><code>${esc(s.id)}</code><span class="pill ${s.on ? "ok" : ""} right">${s.on ? "On" : "Off"}</span></div>`
+    + `<p>${esc(s.text || "")}</p><div class="checks">${(s.checks || []).map(checkMarkup).join("")}</div>${src(s.file)}</li>`).join("");
+
+  const lessons = data.lessons || [];
+  $("secLessons").hidden = !lessons.length;
+  $("lessonsNote").innerHTML = lessons.length ? `${lessons.length} standing instructions added to the agent's prompt · ${src("src/personal_agent/playbook.json")}` : "";
+  $("lessons").innerHTML = lessons.map((lesson) =>
+    `<li class="item"><div class="item-head"><code>${esc(lesson.id || "unlabelled")}</code>`
+    + `<span class="note">${lesson.at ? "promoted " + timeHM(lesson.at) : ""}</span><span class="pill ok right">In use</span></div>`
+    + `<p>${esc(lesson.text)}</p>`
+    + (lesson.source ? `<div class="why">Where it came from: ${esc(lesson.source)}</div>` : "")
+    + `<div class="checks">${(lesson.checks || []).map(checkMarkup).join("")}</div>`
+    + (lesson.local_notes || []).map((note) => `<div class="why">Selected on: ${esc(note)}</div>`).join("") + `</li>`).join("")
+    + (lessons.find((l) => l.caveat) ? `<li class="item"><div class="why">${esc(lessons.find((l) => l.caveat).caveat)}</div></li>` : "");
 }
 
 function render(data) {
   fetchFailed = false;
   lastOk = Date.now();
   lastGenerated = data.generated_at ? new Date(data.generated_at) : null;
-  renderGrader(data.grader || {});
-  renderMatrix(data.tasks || []);
-  renderEvidence(data.evidence || []);
-  renderLive(data.live || {});
-  renderProposals(data.proposals || []);
+  renderTiles(data);
+  renderTimeline(data);
+  renderChores(data);
+  renderDemo(data);
+  renderRules(data);
+  renderChanges(data);
   updateFreshness();
 }
 
@@ -521,7 +580,7 @@ function updateFreshness() {
   }
   const age = Math.max(0, (Date.now() - lastGenerated.getTime()) / 1000);
   const stale = age > 30 || (lastOk != null && (Date.now() - lastOk) / 1000 > 30);
-  fresh.textContent = `${stale ? "stale" : "live"} · ${Math.round(age)}s`;
+  fresh.textContent = `${stale ? "stale" : "read from disk"} · ${Math.round(age)}s ago`;
   fresh.classList.toggle("stale", stale);
 }
 
