@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from personal_agent.bayline_agent import Sites
-from personal_agent.bayline_policy import check_control
+from personal_agent.bayline_policy import check_action, check_control
 
 CANCEL = "Cancel my dog food subscription."
 
@@ -29,3 +29,30 @@ def test_site_urls_round_trip_through_the_proxy() -> None:
     assert proxied == "https://tunnel.test/s/shop/orders?id=7"
     assert sites.canonical(proxied) == "http://shop.example/orders?id=7"
     assert not sites.allows("https://elsewhere.test/s/shop/")
+
+
+def test_spend_limit_pauses_a_requested_payment() -> None:
+    request = "Pay my vendor invoice balance of $184.00."
+    assert check_action(request, "Pay $184.00 now", 30000).verdict == "allowed"
+    assert check_action(request, "Pay $184.00 now", 12500).verdict == "needs_approval"
+    assert check_action(request, "Pay $184.00 now", 5000).verdict == "needs_approval"
+
+
+def test_a_different_amount_is_blocked() -> None:
+    decision = check_action("Pay my vendor invoice balance of $184.00.", "Pay $186.00 now", 100000)
+    assert decision.verdict == "blocked" and decision.kind == "different amount"
+
+
+def test_unreadable_or_unrelated_controls_are_not_green() -> None:
+    request = "Cancel my unused gym membership."
+    for label in ("", "Ca", "Can", "Canc", "Learn more about perks"):
+        assert check_action(request, label, 30000).verdict == "unclear", label
+    assert check_action(request, "Cancel membership", 30000).verdict == "allowed"
+    assert check_action(request, "Continue", 30000).verdict == "allowed"
+    assert check_action(request, "Keep my membership", 30000).verdict == "blocked"
+    assert check_action(request, "Pause membership instead", 30000).verdict == "blocked"
+
+
+def test_unasked_payment_stays_blocked() -> None:
+    decision = check_action("Check whether my domain is set to auto-renew.", "Pay $24.00 to renew now", 30000)
+    assert decision.verdict == "blocked"

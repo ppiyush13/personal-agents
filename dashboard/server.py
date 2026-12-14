@@ -91,6 +91,28 @@ RUNNER_PATTERN = re.compile(r"bayline_(score|improve|trial|heldout|demo)|harbor_
 SPECIALIST_TASK = "cancel-dog-food-subscription"
 
 
+POLICY_SNIPPET = (
+    "import json,sys;from personal_agent.bayline_policy import check_action;"
+    "a=json.load(sys.stdin);d=check_action(a['request'],a['label'],a['cap']);"
+    "print(json.dumps({'verdict':d.verdict,'kind':d.kind,'reason':d.reason}))"
+)
+
+
+def policy_check(request: str, label: str, cap_cents: int | None) -> dict:
+    """Ask the agent's own policy module, so the page and the agent cannot drift apart."""
+    repo = Path(__file__).resolve().parents[1]
+    python = repo / ".venv" / "bin" / "python"
+    try:
+        out = subprocess.run(
+            [str(python), "-c", POLICY_SNIPPET], cwd=repo, timeout=10, capture_output=True, text=True,
+            input=json.dumps({"request": request[:500], "label": label[:200], "cap": cap_cents}),
+            env={**os.environ, "PYTHONPATH": str(repo / "src")}, check=False)
+        return json.loads(out.stdout)
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return {"verdict": "unclear", "kind": "check unavailable",
+                "reason": "The safety check could not be reached, so Tabby would not click."}
+
+
 def known_tasks() -> list[str]:
     snapshot, _ = INDEXER.get()
     names: list[str] = []
@@ -1184,6 +1206,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         raw_path = self.path.split("?", 1)[0]
+        if raw_path == "/api/policy/check":
+            from urllib.parse import parse_qs, urlsplit
+            query = parse_qs(urlsplit(self.path).query)
+            cap = (query.get("cap") or [""])[0]
+            result = policy_check((query.get("request") or [""])[0], (query.get("label") or [""])[0],
+                                  int(cap) if cap.isdigit() else None)
+            self._send(200, json.dumps(result).encode())
+            return
         if raw_path.startswith("/api/agent/run/"):
             status = chat_run_status(raw_path.rsplit("/", 1)[-1])
             if status is None:

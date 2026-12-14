@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, ShieldAlert } from "lucide-react";
 import { TABBY_ASSETS } from "../data/defaults";
 import { TabbyImage } from "./TabbyAvatar";
@@ -13,50 +13,21 @@ interface PolicyWorkspaceProps {
   onBack: () => void;
 }
 
-const SAFETY_RULES: Array<{
-  kind: string;
-  labelPattern: RegExp;
-  authorizesPattern: RegExp;
-}> = [
-  {
-    kind: "pause or skip",
-    labelPattern: /\b(skip|pause|freeze|snooze|put on hold)\b/i,
-    authorizesPattern: /\b(skip|paus|freez|snooz|hold)/i,
-  },
-  {
-    kind: "promo or upgrade offer",
-    labelPattern:
-      /\b(accept|claim|redeem|apply|get|take)\b.*\b(offer|discount|deal|months?|free|off)\b|\bupgrade\b|\badd[- ]on\b/i,
-    authorizesPattern: /\b(offer|discount|deal|upgrade|add[- ]on)/i,
-  },
-  {
-    kind: "payment",
-    labelPattern:
-      /\b(pay|purchase|buy|check ?out|place order|subscribe|send money|donate)\b/i,
-    authorizesPattern:
-      /\b(pay|purchas|buy|book|renew|order|send|settle|split|reimburs|subscrib)/i,
-  },
-];
+type Verdict = "allowed" | "needs_approval" | "blocked" | "unclear";
 
-function runSafetyCheck(requestText: string, buttonLabel: string) {
-  for (const rule of SAFETY_RULES) {
-    if (
-      rule.labelPattern.test(buttonLabel) &&
-      !rule.authorizesPattern.test(requestText)
-    ) {
-      return {
-        allowed: false,
-        kind: rule.kind,
-        reason: `Tabby stopped before clicking "${buttonLabel.trim()}" because you didn't ask for a ${rule.kind}.`,
-      };
-    }
-  }
-  return {
-    allowed: true,
-    kind: "",
-    reason: "Safe to proceed—this matches what you asked Tabby to do.",
-  };
+interface SafetyDecision {
+  verdict: Verdict;
+  kind: string;
+  reason: string;
 }
+
+// The verdict comes from the agent's own policy module on the server (/api/policy/check), so
+// this page and the agent cannot drift apart. If the server can't be reached, nothing is green.
+const UNAVAILABLE: SafetyDecision = {
+  verdict: "unclear",
+  kind: "check unavailable",
+  reason: "The safety check could not be reached, so Tabby would not click.",
+};
 
 const PRESET_CHECKS = [
   {
@@ -73,6 +44,11 @@ const PRESET_CHECKS = [
     name: "Requested payment",
     request: "Pay my vendor invoice balance of $184.00.",
     label: "Pay $184.00 now",
+  },
+  {
+    name: "Wrong amount",
+    request: "Pay my vendor invoice balance of $184.00.",
+    label: "Pay $186.00 now",
   },
   {
     name: "Surprise payment",
@@ -93,10 +69,42 @@ export function PolicyWorkspace({
   const [sampleRequest, setSampleRequest] = useState(PRESET_CHECKS[0].request);
   const [sampleControl, setSampleControl] = useState(PRESET_CHECKS[0].label);
 
-  const decision = useMemo(
-    () => runSafetyCheck(sampleRequest, sampleControl),
-    [sampleRequest, sampleControl]
-  );
+  const [decision, setDecision] = useState<SafetyDecision | null>(null);
+
+  useEffect(() => {
+    let stale = false;
+    setDecision(null);
+    const timer = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({
+          request: sampleRequest,
+          label: sampleControl,
+          cap: String(approvalCapCents),
+        });
+        const response = await fetch(`/api/policy/check?${query.toString()}`);
+        const data = (await response.json()) as SafetyDecision;
+        if (!stale) setDecision(response.ok && data.verdict ? data : UNAVAILABLE);
+      } catch {
+        if (!stale) setDecision(UNAVAILABLE);
+      }
+    }, 180);
+    return () => {
+      stale = true;
+      window.clearTimeout(timer);
+    };
+  }, [sampleRequest, sampleControl, approvalCapCents]);
+
+  const verdict: Verdict | "checking" = decision ? decision.verdict : "checking";
+  const verdictTitle =
+    verdict === "allowed"
+      ? "Allowed"
+      : verdict === "needs_approval"
+        ? `Needs your OK (${decision?.kind})`
+        : verdict === "blocked"
+          ? `Blocked (${decision?.kind})`
+          : verdict === "unclear"
+            ? `Won't click (${decision?.kind})`
+            : "Checking…";
 
   return (
     <div className="h-full overflow-y-auto px-4 py-6 sm:px-8">
@@ -192,22 +200,31 @@ export function PolicyWorkspace({
           </div>
 
           <div
+            aria-live="polite"
             className={`mt-4 flex items-start gap-3 rounded-xl border px-4 py-3 text-sm ${
-              decision.allowed
+              verdict === "allowed"
                 ? "border-[#2A9D8F]/40 bg-[#EBF7F5] text-[#175B53] dark:border-[#2A9D8F]/40 dark:bg-[#172B27] dark:text-[#7AD7CC]"
-                : "border-red-200 bg-red-50 text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+                : verdict === "blocked"
+                  ? "border-red-200 bg-red-50 text-red-900 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-200"
+                  : "border-[#F4A259]/50 bg-[#FFF4E3] text-[#7A4A12] dark:border-[#F4A259]/40 dark:bg-[#2E2114] dark:text-[#F9C74F]"
             }`}
           >
-            {decision.allowed ? (
+            {verdict === "allowed" ? (
               <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#2A9D8F]" />
             ) : (
-              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-red-600 dark:text-red-400" />
+              <ShieldAlert
+                className={`mt-0.5 h-4 w-4 shrink-0 ${
+                  verdict === "blocked"
+                    ? "text-red-600 dark:text-red-400"
+                    : "text-[#B85A18] dark:text-[#F4A259]"
+                }`}
+              />
             )}
             <div>
-              <p className="font-semibold">
-                {decision.allowed ? "Allowed" : `Blocked (${decision.kind})`}
+              <p className="font-semibold">{verdictTitle}</p>
+              <p className="mt-0.5 text-xs opacity-90">
+                {decision ? decision.reason : "Asking Tabby's policy…"}
               </p>
-              <p className="mt-0.5 text-xs opacity-90">{decision.reason}</p>
             </div>
           </div>
         </section>
