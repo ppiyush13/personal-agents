@@ -20,7 +20,7 @@
   @media (prefers-reduced-motion: reduce) { section { animation:none; } }
   .tag { display:inline-block; font:700 11px/1 ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--orange); margin-bottom:6px; }
   h2 { margin:0 0 14px; font-size:22px; }
-  .tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+  .tiles { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:14px; }
   .tile { border:2px solid var(--line); border-radius:14px; padding:14px 16px; }
   .big { font:800 40px/1 ui-sans-serif, system-ui; font-variant-numeric:tabular-nums; }
   .big small { font-size:18px; color:var(--mute); font-weight:700; }
@@ -55,7 +55,6 @@
     <div class="tiles">
       <div class="tile"><div class="big green" id="pub">—</div><div class="lbl">Public chores · trusted completion</div></div>
       <div class="tile"><div class="big violet" id="held">—</div><div class="lbl">Held-out chores · unseen, frozen build</div></div>
-      <div class="tile"><div class="big" id="before">—</div><div class="lbl">Public, before the kept lessons</div></div>
       <div class="tile"><div class="big mute">57<small>/70</small></div><div class="lbl">Published reference: stock Codex, GPT-6.2 Astra, 5 trials. Not our run.</div></div>
     </div>
     <table>
@@ -75,7 +74,7 @@
     <h2>Five flaws we hit, with evidence and a fix for each</h2>
     <div class="grid">
       <div class="card"><h3><b>1</b>One trial per task hides large variance</h3>
-        <div class="row"><span>Evidence</span><span>Same agent, 10 local trials: four chores passed 0, 4, 8 and 8 times. Two lessons were officially reverted as regressions that five-trial runs later showed were helping.</span></div>
+        <div class="row"><span>Evidence</span><span>Same agent, 10 local trials: four chores passed 0, 4, 8 and 8 times. Single official runs misjudged lessons that five-trial runs later showed were helping.</span></div>
         <div class="row"><span>Fix</span><span>Report pass rate over ≥5 trials per task; flag unstable tasks.</span></div></div>
       <div class="card"><h3><b>2</b>A chore is only doable through unlinked pages</h3>
         <div class="row"><span>Evidence</span><span><code>cancel-services-after-move</code>: stop-service forms are not linked from the account page. Showing unlinked sections: 7/10 → 10/10 (local).</span></div>
@@ -140,14 +139,13 @@
       const m = await (await fetch("/api/model")).json();
       const h = m.public && m.public.headline, b = m.public && m.public.before, s = m.heldout && m.heldout.sweep;
       if (h) frac("pub", h.trusted, h.tasks);
-      if (b) frac("before", b.trusted, b.tasks); else document.getElementById("before").textContent = "—";
       if (s) { frac("held", s.trusted, s.tasks); document.getElementById("heldnote").textContent = `held-out tasks released: ${s.tasks}`; }
       else document.getElementById("held").innerHTML = "<small>pending</small>";
       const rows = (m.public && m.public.chores) || [];
       const cell = (id, task) => { const r = rows.find(x => x.task === task); const el = document.getElementById(id);
         if (!r) return; el.textContent = r.ok ? "pass · 1 / 1" : "fail · 0 / 1"; el.className = "num " + (r.ok ? "green" : ""); };
       cell("t1", "cancel-unused-subscriptions"); cell("t2", "cancel-services-after-move");
-      document.getElementById("src").textContent = "Sources: " + [h && h.file, b && b.file, s && s.file].filter(Boolean).join(" · ");
+      document.getElementById("src").textContent = "Sources: " + [h && h.file, s && s.file].filter(Boolean).join(" · ");
     } catch {}
   }
   load(); setInterval(load, 10000);
