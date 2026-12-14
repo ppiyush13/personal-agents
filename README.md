@@ -6,6 +6,24 @@ Tabby does Kai's chores in a real browser: cancel a subscription, pay a bill, di
 rebook a flight. It runs inside a smol machine, browses through Notte, is graded by the official
 benchmark verifier, and improves between runs from its own failed traces.
 
+## The dashboard
+
+![Tabby dashboard tour: overview, score history, public chores, chore evidence, specialist demo, self-improvement](docs/screenshots/tabby-tour.gif)
+
+Every number on it is read from the graded result files at request time. Run it with
+`make dashboard` and open <http://127.0.0.1:13130/>.
+
+<details>
+<summary>Screenshots of each tab</summary>
+
+| | |
+| --- | --- |
+| **Overview** <br> ![Overview](docs/screenshots/tabby-overview.png) | **Score history** <br> ![Score history](docs/screenshots/tabby-score-history.png) |
+| **Public chores** <br> ![Public chores](docs/screenshots/tabby-public-chores.png) | **Chore evidence** (Notte replay and screenshots) <br> ![Chore evidence](docs/screenshots/tabby-chore-evidence.png) |
+| **Specialist demo** <br> ![Specialist demo](docs/screenshots/tabby-specialist-demo.png) | **Self-improvement** <br> ![Self-improvement](docs/screenshots/tabby-self-improvement.png) |
+
+</details>
+
 ## Results
 
 Official `personal-agent-bench` tasks, graded by Harbor's official verifier. Worker in smol Cloud,
@@ -151,6 +169,7 @@ Only one session should run official sweeps at a time, because the lanes are sha
 
 ```bash
 make dashboard               # http://127.0.0.1:13130
+uv run python scripts/readme_screenshots.py   # retake the README screenshots and tour GIF
 uv run pytest -q
 uv run ruff check src scripts tests evals
 ```
