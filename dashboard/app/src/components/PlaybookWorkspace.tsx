@@ -19,6 +19,7 @@ const FRIENDLY_TOOL_NAMES: Record<string, string> = {
   start_chore: "Started a chore",
   official_grade: "Official grade",
   whatsapp_via_photon: "WhatsApp message",
+  duplicate_payment_check: "Already-paid check",
 };
 
 const ERRAND_ORDER = ["cancel", "pay", "dispute", "booking"] as const;
@@ -34,6 +35,8 @@ function detail(entry: ToolEvent): string {
     const failed = (entry.result.failed as string[] | undefined) ?? [];
     return failed.length > 0 ? `Not passed: ${failed.join(", ")}` : "Passed 1 of 1";
   }
+  if (entry.name === "duplicate_payment_check")
+    return `Stopped a repeat payment${task ? `: ${readable(String(task))}` : ""}`;
   if (entry.name === "whatsapp_via_photon") return entry.result.sent ? "Sent to your phone" : "Not sent";
   if (typeof task === "string" && task) return readable(task);
   return Object.entries(entry.args)
@@ -272,7 +275,7 @@ export function PlaybookWorkspace({
                               : "text-red-700 dark:text-red-400"
                           }`}
                         >
-                          {entry.status === "completed" ? "Done" : "Did not pass"}
+                          {entry.status === "completed" ? "Done" : entry.name === "duplicate_payment_check" ? "Blocked" : "Did not pass"}
                         </td>
                         <td className="py-3 pr-4 pl-3 text-right font-mono tabular-nums text-[#6E5442] whitespace-nowrap dark:text-[#BBA793]">
                           {entry.timestamp}

@@ -461,6 +461,8 @@ export default function App() {
         runId?: string;
         task?: string;
         busy?: boolean;
+        blocked?: boolean;
+        note?: string;
       };
 
       if (!response.ok) {
@@ -469,7 +471,16 @@ export default function App() {
         );
       }
 
-      if (data.busy) {
+      if (data.blocked) {
+        // The ledger stopped a repeat payment. Nothing runs; say why on the row, if there is one.
+        const why = data.note ?? "Already paid this month";
+        if (opts.replaceId) {
+          const waitingId = opts.replaceId;
+          setChores((prev) => prev.map((c) => (c.id === waitingId ? { ...c, note: why } : c)));
+        } else if (opts.queuedFallback) {
+          addQueuedChore(opts.queuedFallback, why);
+        }
+      } else if (data.busy) {
         // One official run at a time: keep the chore as "Up Next" instead of dropping it.
         if (opts.replaceId) {
           const waitingId = opts.replaceId;

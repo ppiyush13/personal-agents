@@ -91,6 +91,8 @@ RUNNER_PATTERN = re.compile(r"bayline_(score|improve|trial|heldout|demo)|harbor_
 SPECIALIST_TASK = "cancel-dog-food-subscription"
 
 
+from ledger import duplicate_payment
+
 POLICY_SNIPPET = (
     "import json,sys;from personal_agent.bayline_policy import check_action;"
     "a=json.load(sys.stdin);d=check_action(a['request'],a['label'],a['cap']);"
@@ -1186,6 +1188,24 @@ class Handler(BaseHTTPRequestHandler):
             self._send(400, json.dumps({"error": "Say what you need done."}).encode())
             return
         off = body.get("lessonsOff") if isinstance(body.get("lessonsOff"), list) else []
+        # Ledger check, before anything runs: never pay the same bill twice in one period.
+        task_guess = pick_task(text)
+        earlier = duplicate_payment(task_guess, text, CHAT_DIR)
+        if earlier:
+            nice = task_guess.replace("-", " ")
+            conf = f", confirmation **{earlier['confirmation']}**" if earlier["confirmation"] else ""
+            note = f"Already paid on {earlier['paid_time']}{conf.replace('**', '')}"
+            reply = (f"I've already done **{nice}** this month: paid on {earlier['paid_time']}{conf}.\n\n"
+                     "I won't pay the same bill twice. If you really want a second payment, "
+                     "say \"pay it again\".")
+            event = {"id": f"evt_dup_{int(time.time())}", "name": "duplicate_payment_check",
+                     "args": {"task": task_guess},
+                     "result": {"blocked": True, "earlier_run": earlier["run_id"],
+                                "confirmation": earlier["confirmation"], "period": earlier["period"]},
+                     "status": "failed", "timestamp": datetime.now().strftime("%H:%M")}
+            self._send(200, json.dumps({"reply": reply, "toolEvents": [event], "blocked": True,
+                                        "note": note, "task": task_guess}).encode())
+            return
         started = start_chat_run(text, off)
         now = datetime.now().strftime("%H:%M")
         if started["busy"]:
