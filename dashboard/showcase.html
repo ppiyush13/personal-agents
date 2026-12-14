@@ -121,6 +121,19 @@
   function setTheme(t){ root.dataset.theme = t; btn.textContent = t === "light" ? "Dark" : "Light"; try { localStorage.setItem("tabby-showcase-theme", t); } catch {} }
   let saved = "dark"; try { saved = localStorage.getItem("tabby-showcase-theme") || "dark"; } catch {}
   setTheme(saved); btn.onclick = () => setTheme(root.dataset.theme === "light" ? "dark" : "light");
+  // Inside the dashboard: no own header, transparent page, and follow the dashboard's theme.
+  if (new URLSearchParams(location.search).has("embed") && window.parent !== window) {
+    document.querySelector("header").style.display = "none";
+    document.body.style.background = "transparent";
+    document.querySelector("main").style.padding = "4px 4px 40px";
+    const follow = () => { try {
+      const pr = window.parent.document.documentElement;
+      const dark = pr.dataset.theme === "dark" || pr.classList.contains("dark");
+      const want = dark ? "dark" : "light";
+      if (root.dataset.theme !== want) root.dataset.theme = want;
+    } catch {} };
+    follow(); setInterval(follow, 500);
+  }
   const frac = (el, a, b) => { document.getElementById(el).innerHTML = `${a}<small>/${b}</small>`; };
   async function load(){
     try {

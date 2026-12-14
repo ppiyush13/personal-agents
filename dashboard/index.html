@@ -614,6 +614,7 @@ h4{font:800 13px/1.2 var(--display);margin:0}
         <a href="#chores" data-page="chores"><span class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12.5l3 3 5-6"/></svg>Public Chores</span><span class="c" id="navChores"></span></a>
         <a href="#demo" data-page="demo"><span class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3M7.500 15h9"/></svg>Specialist Demo</span><span class="c" id="navDemo"></span></a>
         <a href="#improvements" data-page="improvements"><span class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="5" r="2.500"/><circle cx="6" cy="19" r="2.500"/><circle cx="18" cy="8" r="2.500"/><path d="M6 7.500v9M18 10.500c0 4-6 3-11.500 6"/></svg>Self-Improvement</span><span class="c" id="navImprovements"></span></a>
+        <a href="#bench" data-page="bench"><span class="l"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Bench Case</span><span class="c">2·3·4</span></a>
       </nav>
       <div class="side-held bento-sm pending" id="sideHeld"></div>
     </div>
@@ -673,6 +674,7 @@ h4{font:800 13px/1.2 var(--display);margin:0}
         </div>
       </div>
 
+      <div class="page" id="page-bench" hidden><iframe id="benchFrame" title="Benchmark performance, critique and expansion" data-src="/showcase?embed=1" style="width:100%;border:0;display:block;min-height:1700px;background:transparent" loading="lazy"></iframe></div>
       <div class="page" id="page-improvements" hidden>
         <div class="lab-head bento" id="imHead"></div>
         <div class="ledger" id="imLedger"></div>
@@ -954,7 +956,7 @@ function setOpen(details, open) {
 
 // ---- pages and navigation ----------------------------------------------
 
-const PAGES = {overview: "Evaluation Overview", history: "Score Progression", chores: "Public Chores Sweep", demo: "Specialist Demo", improvements: "Self-Improvement Lab"};
+const PAGES = {overview: "Evaluation Overview", history: "Score Progression", chores: "Public Chores Sweep", demo: "Specialist Demo", improvements: "Self-Improvement Lab", bench: "Bench Case"};
 let page = null;
 const visited = {};
 
@@ -1603,6 +1605,23 @@ refresh();
 setInterval(refresh, 10000);
 setInterval(updateFreshness, 1000);
 }
+</script>
+<script>
+(function () {
+  const frame = document.getElementById("benchFrame");
+  if (!frame) return;
+  function sync() {
+    if (location.hash.replace(/^#/, "").split("/")[0] === "bench" && !frame.src) frame.src = frame.dataset.src;
+    try {
+      const doc = frame.contentDocument;
+      if (doc && doc.body) frame.style.height = Math.max(600, doc.documentElement.scrollHeight) + "px";
+    } catch (e) {}
+  }
+  window.addEventListener("hashchange", sync);
+  frame.addEventListener("load", sync);
+  setInterval(sync, 800);
+  sync();
+})();
 </script>
 </body>
 </html>
