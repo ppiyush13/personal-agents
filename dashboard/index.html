@@ -423,6 +423,24 @@ table.tbl{width:100%;border-collapse:collapse;font-size:13px;text-align:left}
 .rolec{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;white-space:nowrap}
 .rolec svg{width:13px;height:13px}
 
+/* how Tabby fixed itself */
+.fx{display:grid;grid-template-columns:132px 1fr;gap:0 18px;padding:13px 20px;border-top:1.5px solid var(--line);position:relative}
+.fx:first-child{border-top:0}
+.fx .big{font:800 30px/1 var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.fx .big i{font-style:normal;font-size:.5em;color:var(--mute);font-weight:700}
+.fx .big.ok{color:var(--ok)}.fx.held .big{color:var(--held)}
+.fx .from{font:700 11px/1.6 var(--mono);color:var(--mute)}
+.fx .ti{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13.5px;font-weight:800}
+.fx .ti code{font:700 11.5px var(--mono);color:var(--accent-ink)}
+.fx .ln{font-size:12.5px;margin-top:3px}
+.fx .ln b{display:inline-block;min-width:40px;font-size:11px;font-weight:800;color:var(--mute);text-transform:uppercase;letter-spacing:.04em}
+.fx .ln .mono{font-size:11.5px}
+.fx .nt{font-size:11.5px;color:var(--mute);margin-top:4px}
+.fx .nt .bad{color:var(--bad);font-weight:700}
+.badge.heldc{background:transparent;color:var(--held);border-color:var(--held)}
+.anim .fx{animation:rise .45s var(--ease) backwards;animation-delay:calc(500ms + var(--i,0)*90ms)}
+@media(max-width:720px){.fx{grid-template-columns:1fr;gap:6px;padding:12px 14px}.fx .from{display:inline;margin-left:8px}}
+
 /* chores */
 .banner{background:var(--hero);display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:18px 22px}
 .banner .lft{display:flex;align-items:center;gap:16px}
@@ -634,6 +652,7 @@ h4{font:800 13px/1.2 var(--display);margin:0}
 
       <div class="page" id="page-history" hidden>
         <section class="panel bento" id="hiScore"></section>
+        <section class="panel bento" id="hiFix" hidden></section>
       </div>
 
       <div class="page" id="page-chores" hidden>
@@ -1199,6 +1218,73 @@ function scoreMarkup(data, compact) {
   return headHtml + moves + chart + spot + table;
 }
 
+// ---- how Tabby fixed itself (Score History only) -----------------------------
+
+// Short findings and fixes, keyed by change id; every number comes from the model.
+const FIX_TEXT = {
+  follow_explicit_cancel_link: ["worker stopped at the prominent “Skip next box” control", "follow the explicit cancel link"],
+  "lesson-115927": ["cancelled a membership Kai wanted to keep", "look for signs of future use, read replies before acting"],
+  "lesson-set-1422": ["wrong amount, missed refund, wrong payment route", "pay the balance due · claim refunds owed · escalate in order · pay via the invoice’s route"],
+};
+
+function fixSteps(data) {
+  const changes = data.changes || [];
+  const change = (id) => changes.find((c) => c.id === id);
+  const check = (id, scope) => ((change(id) || {}).checks || []).find((c) => c.scope === scope);
+  const step = (label) => (data.timeline || []).find((s) => s.label === label);
+  const pub = data.public || {};
+  const total = (pub.headline || pub.before || {}).graded;
+  const src = (...lists) => lists.flat().filter(Boolean).join(" · ");
+  const steps = [];
+  let at = 0;
+  const push = (to, body) => { if (to == null) return; steps.push(Object.assign({from: at, to}, body)); at = to; };
+
+  const demo = step("Demo chore");
+  const link = check("follow_explicit_cancel_link", "targeted");
+  if (demo) push(demo.after, {id: "follow_explicit_cancel_link", kind: "strategy switch", checks: [`demo chore ${demo.before} → ${demo.after} of ${demo.of}`, link ? `cancel chores ${link.before} → ${link.after} of ${link.of}` : ""], sources: src(demo.sources, link && link.source)});
+
+  const lesson = check("lesson-115927", "targeted");
+  const probe = check("probe_unlinked_sections", "targeted");
+  if (lesson) push(lesson.after, {id: "lesson-115927", kind: "lesson", checks: [`cancel chores ${lesson.before} → ${lesson.after} of ${lesson.of}`],
+    note: probe && !probe.passed_gate ? `<span class="bad">rejected</span> first: <span class="mono">probe_unlinked_sections</span> ${probe.before} → ${probe.after}` : "", sources: src(lesson.source)});
+
+  const cancel = step("Cancel chores");
+  if (cancel && lesson && cancel.after > lesson.after) push(cancel.after, {id: "lesson-115927", kind: "same lesson, rerun", plain: true, checks: [`cancel chores ${lesson.after} → ${cancel.after} of ${cancel.of}`], sources: src(cancel.sources)});
+
+  const before = pub.before;
+  if (before && before.trusted != null) {
+    const failed = (pub.chores || []).filter((c) => c.before_ok === false);
+    push(before.trusted, {title: "First full sweep", plain: true, checks: [`${before.trusted} of ${before.graded} on first run of all ${before.graded}`],
+      note: failed.length ? "failed: " + failed.map((c) => `<span class="mono">${esc(c.task)}</span> (<span class="bad mono">${esc((c.before_failed_checks || []).join(", "))}</span>)`).join(" · ") : "", sources: src(before.file)});
+  }
+
+  const set = check("lesson-set-1422", "full");
+  if (set) {
+    const reverted = changes.filter((c) => c.outcome === "reverted").map((c) => [c.id, (c.checks || []).find((k) => k.scope === "full")]).filter((r) => r[1]);
+    push(set.after, {id: "lesson-set-1422", kind: "lesson set", checks: [`full sweep ${set.before} → ${set.after} of ${set.of}`, `${(set.regressed_tasks || []).length} regressed`],
+      note: reverted.length ? `<span class="bad">reverted</span> on the way: ` + reverted.map(([id, k]) => `<span class="mono">${esc(id)}</span> ${k.before} → ${k.after}`).join(" · ") : "",
+      sources: src(set.source, reverted.map((r) => r[1].source))});
+  }
+  return {steps, total, held: (data.heldout || {}).sweep || null};
+}
+
+function renderFix(data) {
+  const {steps, total, held} = fixSteps(data);
+  $("hiFix").hidden = !steps.length;
+  if (!steps.length) return;
+  paint("hiFix", [steps, total, held], () => `<div class="card-head"><div><h2>How Tabby fixed itself</h2><div class="hint">official verifier · each step: what the trace showed → the fix → the result</div></div></div><div>`
+    + steps.map((s, i) => {
+      const text = s.plain ? null : FIX_TEXT[s.id];
+      return `<div class="fx" style="--i:${i}" title="${esc(s.sources)}"><div><div class="big ${total && s.to === total ? "ok" : ""}"><span data-n="${s.to}">${s.to}</span><i>/${total ?? "—"}</i></div><div class="from">${s.from} → ${s.to} passing</div></div>`
+        + `<div><div class="ti">${s.title ? esc(s.title) : `<code>${esc(s.id)}</code>`}${s.kind ? `<span class="badge plain">${esc(s.kind)}</span>` : ""}${s.checks.filter(Boolean).map((c) => `<span class="badge">${esc(c)}</span>`).join("")}</div>`
+        + (text ? `<div class="ln"><b>Trace</b> ${esc(text[0])}</div><div class="ln"><b>Fix</b> ${esc(text[1])}</div>` : "")
+        + (s.note ? `<div class="nt">${s.note}</div>` : "") + `</div></div>`;
+    }).join("")
+    + (held ? `<div class="fx held" style="--i:${steps.length}" title="${esc(held.file)}"><div><div class="big"><span data-n="${held.trusted}">${held.trusted}</span><i>/${held.graded}</i></div><div class="from">held-out</div></div>`
+      + `<div><div class="ti">Unseen chores<span class="badge heldc">◆ held-out · separate</span></div><div class="nt">no fix involved · ${esc(heldNote(held))}</div></div></div>` : "")
+    + `</div>`);
+}
+
 // ---- public chores: table + slide-over inspector ----------------------------
 
 const choreStore = {};
@@ -1455,6 +1541,7 @@ function renderAll(data) {
   renderShell(data);
   renderOverview(data);
   paint("hiScore", scoreKey(data), () => scoreMarkup(data, false));
+  renderFix(data);
   renderChoresPage(data);
   renderDemoPage(data);
   renderLabPage(data);
