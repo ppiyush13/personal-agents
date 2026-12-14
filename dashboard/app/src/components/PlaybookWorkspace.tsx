@@ -99,7 +99,7 @@ export function PlaybookWorkspace({
               What Tabby has learned
             </h2>
             <p className="text-xs text-[#6E5442] dark:text-[#BBA793]">
-              Each one came from a real mistake, and was kept only after the official grader scored it better.
+              Each one came from a real mistake, and was kept only after the official grader scored it better. Switch one off and Tabby runs your next chat chore without it.
             </p>
           </div>
           <ul className="tabby-card divide-y divide-[#EFE3D2] overflow-hidden rounded-2xl border border-[#E6D4BC] bg-white dark:divide-[#35281E] dark:border-[#3D2E22] dark:bg-[#221913]">
@@ -122,14 +122,24 @@ export function PlaybookWorkspace({
                       )}
                     </div>
                     <div className="flex shrink-0 flex-col items-end gap-1.5">
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-                          lesson.enabled
-                            ? "bg-[#EBF7F5] text-[#175B53] dark:bg-[#172B27] dark:text-[#7AD7CC]"
-                            : "bg-[#F1E7D8] text-[#6E5442] dark:bg-[#2F231B] dark:text-[#C4AE9A]"
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={lesson.enabled}
+                        aria-label={`${lesson.enabled ? "Turn off" : "Turn on"}: ${lesson.title}`}
+                        onClick={() => onToggleLesson(lesson.id)}
+                        className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2A9D8F] ${
+                          lesson.enabled ? "bg-[#2A9D8F]" : "bg-[#DFD0BC] dark:bg-[#3F3126]"
                         }`}
                       >
-                        {lesson.enabled ? "In use" : "Off"}
+                        <span
+                          className={`inline-block h-4 w-4 transform rounded-full bg-white shadow-xs transition-transform ${
+                            lesson.enabled ? "translate-x-6" : "translate-x-1"
+                          }`}
+                        />
+                      </button>
+                      <span className="text-xs font-semibold text-[#6E5442] dark:text-[#C4AE9A]">
+                        {lesson.enabled ? "In use" : "Off for new chores"}
                       </span>
                       {lesson.evidence && (
                         <span className="font-mono tabular-nums text-xs text-[#8B6F5C] dark:text-[#A9927E]">

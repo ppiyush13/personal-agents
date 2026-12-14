@@ -155,7 +155,7 @@ def chat_run_status(run_id: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def start_chat_run(text: str) -> dict:
+def start_chat_run(text: str, lessons_off: list[str] | None = None) -> dict:
     with CHAT_LOCK:
         proc = CHAT_STATE["proc"]
         if proc is not None and proc.poll() is None:
@@ -171,7 +171,8 @@ def start_chat_run(text: str) -> dict:
         log = (CHAT_DIR / f"{run_id}.log").open("w")
         CHAT_STATE["proc"] = subprocess.Popen(
             ["uv", "run", "--env-file", ".env", "python", "scripts/tabby_chat_run.py", run_id, task],
-            cwd=repo, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+            cwd=repo, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True,
+            env={**os.environ, "TABBY_LESSONS_OFF": json.dumps([str(x)[:2000] for x in (lessons_off or [])][:20])})
         CHAT_STATE["run_id"] = run_id
         return {"busy": False, "run_id": run_id, "task": task}
 
@@ -1184,7 +1185,8 @@ class Handler(BaseHTTPRequestHandler):
         if not text:
             self._send(400, json.dumps({"error": "Say what you need done."}).encode())
             return
-        started = start_chat_run(text)
+        off = body.get("lessonsOff") if isinstance(body.get("lessonsOff"), list) else []
+        started = start_chat_run(text, off)
         now = datetime.now().strftime("%H:%M")
         if started["busy"]:
             reply = ("I'm already on a chore, and I only run one at a time so runs can't collide. "

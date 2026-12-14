@@ -252,6 +252,26 @@ export default function App() {
   const [model, setModel] = useState<LiveModel | null>(null);
   const [inspectId, setInspectId] = useState<string | null>(null);
   const pollers = useRef<Set<string>>(new Set());
+  // Lessons the user switched off on the Skills page. Kept here so the 10-second refresh from
+  // the server does not switch them back on.
+  const [lessonsOff, setLessonsOff] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem("tabby_lessons_off");
+      return raw ? (JSON.parse(raw) as string[]) : [];
+    } catch {
+      return [];
+    }
+  });
+  const lessonsOffRef = useRef<string[]>(lessonsOff);
+  useEffect(() => {
+    lessonsOffRef.current = lessonsOff;
+    try {
+      localStorage.setItem("tabby_lessons_off", JSON.stringify(lessonsOff));
+    } catch {
+      // Ignore storage errors
+    }
+    setLessons((prev) => prev.map((l) => ({ ...l, enabled: !lessonsOff.includes(l.id) })));
+  }, [lessonsOff]);
   const adding = useRef(false);
 
   useEffect(() => {
@@ -263,7 +283,12 @@ export default function App() {
         const data = (await response.json()) as LiveModel;
         if (stopped) return;
         setModel(data);
-        setLessons(lessonsFromModel(data));
+        setLessons(
+          lessonsFromModel(data).map((l) => ({
+            ...l,
+            enabled: l.enabled && !lessonsOffRef.current.includes(l.id),
+          }))
+        );
         const byId = new Map((data.switches ?? []).map((sw) => [sw.id, sw.on]));
         if (byId.has("follow_explicit_cancel_link"))
           setFollowExplicitCancelLink(Boolean(byId.get("follow_explicit_cancel_link")));
@@ -421,6 +446,10 @@ export default function App() {
           followExplicitCancelLink,
           probeUnlinkedSections,
           tone,
+          // What to leave out of this run: lesson texts and switch ids turned off on Skills.
+          lessonsOff: lessons
+            .filter((l) => !l.enabled)
+            .map((l) => (l.kind === "selector" ? l.id : l.rule)),
         }),
       });
 
@@ -866,10 +895,8 @@ export default function App() {
             <PlaybookWorkspace
               lessons={lessons}
               onToggleLesson={(id) =>
-                setLessons((prev) =>
-                  prev.map((l) =>
-                    l.id === id ? { ...l, enabled: !l.enabled } : l
-                  )
+                setLessonsOff((prev) =>
+                  prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
                 )
               }
               toolLog={toolLog}

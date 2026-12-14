@@ -55,6 +55,13 @@ def general(run_id: str, task: str) -> dict:
 
     write(run_id, stage="General agent in smol Cloud, browser on Notte")
     strategy = json.loads((REPO / "src/personal_agent/playbook.json").read_text())["strategy"]
+    off = set(json.loads(os.environ.get("TABBY_LESSONS_OFF") or "[]"))
+    if off:
+        strategy["lessons"] = [x for x in strategy.get("lessons", []) if x not in off]
+        for key in list(strategy):
+            if key in off and isinstance(strategy[key], bool):
+                strategy[key] = False
+        write(run_id, lessons_off=len(off), lessons_used=len(strategy["lessons"]))
     env = {**os.environ, "BAYLINE_WORKER": "agent", "BAYLINE_STRATEGY": json.dumps(strategy)}
     done = subprocess.run(["bash", str(REPO / "scripts/bayline_trial.sh"), task, "strategy", "chat"],
                           cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
