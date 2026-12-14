@@ -1268,6 +1268,8 @@ class Handler(BaseHTTPRequestHandler):
             status.pop("started_epoch", None)
             if status.get("state") == "done":
                 status["media"] = chat_run_media(status)
+                run_ids = status.get("traceroot_run_ids") or []
+                status["trace_url"] = trace_link(run_ids[0]) if run_ids else None
             self._send(200, json.dumps(status).encode())
             return
         is_app = raw_path.rstrip("/") == "/app" or raw_path.startswith(("/assets/", "/src/assets/"))

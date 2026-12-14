@@ -607,6 +607,8 @@ export default function App() {
           grade?: { trusted_completion?: number; failed?: string[] };
           photon?: { sent?: boolean; platform?: string; reason?: string };
           notte_session?: string;
+          trace_url?: string | null;
+          grade_json?: string;
           traceroot_run_ids?: string[];
           job?: string;
           media?: MediaItem[];
@@ -661,6 +663,8 @@ export default function App() {
                   notteSession: run.notte_session,
                   notteUrl: run.notte_session ? "https://console.notte.cc/sessions" : undefined,
                   traceId: (run.traceroot_run_ids ?? [])[0],
+                  traceUrl: run.trace_url ?? undefined,
+                  gradeFile: run.grade_json,
                   gradedAt: now,
                 }
               : c
@@ -732,15 +736,38 @@ export default function App() {
       const runId = chore.runId;
       if (chore.status === "in_progress") {
         pollRun(chore.threadId ?? "", runId);
-      } else if (chore.status === "verified" && !(chore.media ?? []).length) {
+      } else if (
+        chore.status === "verified" &&
+        (!(chore.media ?? []).some((m) => m.kind === "video") || !chore.traceUrl)
+      ) {
+        // Finished chores pick up evidence that arrived later: the replay video and trace link.
         fetch(`/api/agent/run/${runId}`)
           .then((r) => (r.ok ? r.json() : null))
-          .then((run: { media?: MediaItem[] } | null) => {
-            if (!run?.media?.length) return;
-            setChores((prev) =>
-              prev.map((c) => (c.runId === runId ? { ...c, media: run.media } : c))
-            );
-          })
+          .then(
+            (
+              run: {
+                media?: MediaItem[];
+                trace_url?: string | null;
+                traceroot_run_ids?: string[];
+                grade_json?: string;
+              } | null
+            ) => {
+              if (!run) return;
+              setChores((prev) =>
+                prev.map((c) =>
+                  c.runId === runId
+                    ? {
+                        ...c,
+                        media: run.media?.length ? run.media : c.media,
+                        traceUrl: run.trace_url ?? c.traceUrl,
+                        traceId: (run.traceroot_run_ids ?? [])[0] ?? c.traceId,
+                        gradeFile: run.grade_json ?? c.gradeFile,
+                      }
+                    : c
+                )
+              );
+            }
+          )
           .catch(() => undefined);
       }
     }

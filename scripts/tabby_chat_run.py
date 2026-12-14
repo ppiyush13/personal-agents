@@ -32,6 +32,67 @@ def write(run_id: str, **fields) -> dict:
     return state
 
 
+WORK = Path(os.environ.get("BAYLINE_WORK", Path.home() / "Documents/Codex/2026-12-13/i-x20/work"))
+REPLAYS = REPO / "artifacts" / "notte-replays"
+
+
+def import_trace(job: str | None) -> list[str]:
+    """Import the job into TraceRoot and return its evaluation run ids (empty if it fails)."""
+    if not job:
+        return []
+    done = subprocess.run(
+        [str(WORK / "harbor-runtime/bin/traceroot-harbor"), "import", str(REPO / job), "--state-dir",
+         str(REPO / "artifacts/bayline/traceroot-state"), "--wait", "30", "--json"],
+        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, check=False)
+    try:
+        return [e["run_id"] for e in json.loads(done.stdout)["evaluation"].values()]
+    except (ValueError, KeyError, AttributeError):
+        return []
+
+
+def fetch_replay(session_id: str | None) -> bool:
+    """Download the Notte session replay so the evidence panel can play it."""
+    if not session_id:
+        return False
+    target = REPLAYS / f"{session_id}.mp4"
+    if target.is_file() and target.stat().st_size > 0:
+        return True
+    import urllib.request
+
+    from notte_sdk import NotteClient
+
+    REPLAYS.mkdir(parents=True, exist_ok=True)
+    client = NotteClient(api_key=os.environ["NOTTE_API_KEY"])
+    for _ in range(6):  # the replay can take a few seconds to appear after the session stops
+        try:
+            replay = client.sessions.replay(session_id, wait=False)
+            if getattr(replay, "mp4_url", None):
+                partial = target.with_suffix(".part")
+                with urllib.request.urlopen(replay.mp4_url, timeout=120) as response, partial.open("wb") as out:
+                    out.write(response.read())
+                partial.replace(target)
+                return True
+        except Exception:  # noqa: BLE001, S110  (not ready yet or a network blip: try again)
+            pass
+        time.sleep(5)
+    return False
+
+
+def add_evidence(result: dict) -> dict:
+    """After grading: the trace link and the replay video. Failures here never fail the chore."""
+    try:
+        if not result.get("traceroot_run_ids"):
+            result["traceroot_run_ids"] = import_trace(result.get("job"))
+        result["replay_saved"] = fetch_replay(result.get("notte_session"))
+        job = result.get("job")
+        grade = next((REPO / job).glob("*/verifier/grade.json"), None) if job else None
+        if grade:
+            result["grade_json"] = str(grade.relative_to(REPO))
+    except Exception as exc:  # noqa: BLE001
+        result["evidence_error"] = type(exc).__name__
+    return result
+
+
 def specialist(run_id: str) -> dict:
     write(run_id, stage="Specialist worker in smol Cloud, browser on Notte")
     done = subprocess.run([sys.executable, str(REPO / "scripts/bayline_demo.py")], cwd=REPO,
@@ -94,7 +155,18 @@ def general(run_id: str, task: str) -> dict:
     }
 
 
+def backfill(run_id: str) -> int:
+    """Add the trace link and replay to a run that finished before this step existed."""
+    path = OUT / f"{run_id}.json"
+    run = json.loads(path.read_text())
+    if run.get("state") == "done" and run.get("job"):
+        write(run_id, **add_evidence({k: run.get(k) for k in ("job", "notte_session", "traceroot_run_ids")}))
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1] == "--backfill":
+        return backfill(sys.argv[2])
     run_id, task = sys.argv[1], sys.argv[2]
     write(run_id, task=task, state="running", started=time.strftime("%H:%M:%S"),
           started_epoch=time.time(), stage="Starting the world and the sandbox")
@@ -102,6 +174,9 @@ def main() -> int:
         result = specialist(run_id) if task == SPECIALIST_TASK else general(run_id, task)
     except Exception as exc:  # noqa: BLE001
         result = {"passed": False, "error": type(exc).__name__}
+    if result.get("job"):
+        write(run_id, stage="Saving the trace and the replay video")
+        result = add_evidence(result)
     write(run_id, state="done", stage="Finished", seconds=round(time.time() - json.loads(
         (OUT / f"{run_id}.json").read_text())["started_epoch"]), **result)
     return 0
