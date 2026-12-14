@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Clock,
   ExternalLink,
   PlayCircle,
   X,
@@ -46,6 +47,8 @@ export function ChoreInspector({ chore, onClose }: ChoreInspectorProps) {
   if (!chore) return null;
   const current = media[Math.min(index, Math.max(media.length - 1, 0))];
   const passed = chore.ok ?? chore.status === "verified";
+  const running = chore.status === "in_progress";
+  const waiting = !passed && !running && chore.status === "queued" && (chore.failedChecks ?? []).length === 0 && !chore.gradedAt;
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -199,15 +202,19 @@ export function ChoreInspector({ chore, onClose }: ChoreInspectorProps) {
                 className={`mt-1 flex items-center gap-1.5 text-sm font-semibold ${
                   passed
                     ? "text-[#1F7A6F] dark:text-[#52C4B6]"
-                    : "text-[#B4412B] dark:text-[#F28B74]"
+                    : running || waiting
+                      ? "text-[#B85A18] dark:text-[#F4A259]"
+                      : "text-[#B4412B] dark:text-[#F28B74]"
                 }`}
               >
                 {passed ? (
                   <CheckCircle2 className="h-4 w-4" />
+                ) : running || waiting ? (
+                  <Clock className="h-4 w-4" />
                 ) : (
                   <XCircle className="h-4 w-4" />
                 )}
-                {passed ? "Pass" : chore.status === "in_progress" ? "Running" : "Not passed"}
+                {passed ? "Pass" : running ? "Running" : waiting ? "Not run yet" : "Not passed"}
                 {chore.gradedAt ? ` · ${chore.gradedAt}` : ""}
               </p>
               {(chore.failedChecks ?? []).length > 0 && (
