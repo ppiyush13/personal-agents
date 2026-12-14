@@ -1,4 +1,4 @@
-.PHONY: setup world demo demo-mock improve score eval doctor lessons test clean
+.PHONY: setup world demo demo-mock improve score app eval doctor lessons test clean
 
 PY := uv run
 
@@ -23,6 +23,9 @@ demo-mock:        ## the three simulated chores against the local mock world
 
 eval:             ## baseline vs improved scores
 	$(PY) pa eval --compare
+
+app:              ## build the Tabby product app (served at :13130/app)
+	cd dashboard/app && npm install --no-audit --no-fund && npm run build
 
 dashboard:        ## read-only status page on :13130
 	python3 dashboard/server.py

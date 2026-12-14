@@ -78,6 +78,80 @@ def traceroot_context() -> dict:
 HTML_PATH = Path(__file__).parent / "index.html"
 # Routes to page files. /classic is the previous design, kept as a fallback.
 PAGES = {"/": "index.html", "/index.html": "index.html", "/next": "index.html", "/classic": "index-classic.html"}
+# The Tabby product app (dashboard/app, built with `npm run build`) is served at /app. The
+# evaluation dashboard stays at /.
+APP_DIST = Path(__file__).resolve().parent / "app" / "dist"
+APP_TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
+             ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".svg": "image/svg+xml",
+             ".html": "text/html; charset=utf-8", ".json": "application/json", ".woff2": "font/woff2"}
+CHAT_DIR = Path(__file__).resolve().parents[1] / "artifacts" / "chat"
+CHAT_LOCK = threading.Lock()
+CHAT_STATE: dict = {"proc": None, "run_id": None}
+RUNNER_PATTERN = re.compile(r"bayline_(score|improve|trial|heldout|demo)|harbor_cli|tabby_chat_run")
+SPECIALIST_TASK = "cancel-dog-food-subscription"
+
+
+def known_tasks() -> list[str]:
+    snapshot, _ = INDEXER.get()
+    names: list[str] = []
+    for group in ("public", "heldout"):
+        for row in ((snapshot or {}).get(group) or {}).get("chores") or []:
+            names.append(row["task"])
+    return names
+
+
+def pick_task(text: str) -> str:
+    """Match the request to a benchmark chore by its words. Default: the short specialist chore."""
+    words = set(re.findall(r"[a-z]+", text.lower()))
+    best, best_score = SPECIALIST_TASK, 0
+    for task in known_tasks():
+        parts = [w for w in task.split("-") if len(w) > 2]
+        score = sum(1 for w in parts if w in words or w.rstrip("s") in words)
+        if score > best_score and score >= 2:
+            best, best_score = task, score
+    return best
+
+
+def another_runner_active() -> bool:
+    """Only one official runner at a time: demo, sweep, held-out or a chat chore."""
+    try:
+        out = subprocess.run(["ps", "-eo", "command"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        return False
+    # Count real interpreter processes only, not a shell whose command text mentions a script.
+    return any(
+        RUNNER_PATTERN.search(line) and not line.lstrip().startswith(("/bin/zsh", "zsh", "/bin/sh -c", "grep"))
+        for line in out.splitlines()
+    )
+
+
+def chat_run_status(run_id: str) -> dict | None:
+    if not re.fullmatch(r"[a-z0-9-]{6,40}", run_id or ""):
+        return None
+    data = load_json(CHAT_DIR / f"{run_id}.json")
+    return data if isinstance(data, dict) else None
+
+
+def start_chat_run(text: str) -> dict:
+    with CHAT_LOCK:
+        proc = CHAT_STATE["proc"]
+        if proc is not None and proc.poll() is None:
+            return {"busy": True, "run_id": CHAT_STATE["run_id"]}
+        if another_runner_active():
+            return {"busy": True, "run_id": None}
+        task = pick_task(text)
+        run_id = "chat-" + datetime.now().strftime("%H%M%S")
+        CHAT_DIR.mkdir(parents=True, exist_ok=True)
+        (CHAT_DIR / f"{run_id}.json").write_text(json.dumps(
+            {"run_id": run_id, "task": task, "state": "running", "stage": "Queued", "request": text[:300]}))
+        repo = Path(__file__).resolve().parents[1]
+        log = (CHAT_DIR / f"{run_id}.log").open("w")
+        CHAT_STATE["proc"] = subprocess.Popen(
+            ["uv", "run", "--env-file", ".env", "python", "scripts/tabby_chat_run.py", run_id, task],
+            cwd=repo, stdout=log, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, start_new_session=True)
+        CHAT_STATE["run_id"] = run_id
+        return {"busy": False, "run_id": run_id, "task": task}
+
 PORT = int(os.environ.get("DASHBOARD_PORT", "13130"))
 SCAN_SECONDS = 10
 SHOT_ROOTS = {"artifacts": ARTIFACTS}
@@ -1024,8 +1098,67 @@ class Handler(BaseHTTPRequestHandler):
             return
         self._send_file(target, content_type)
 
+    def _serve_app(self, raw_path: str) -> bool:
+        if not (APP_DIST / "index.html").is_file():
+            return False
+        rel_path = "index.html" if raw_path.rstrip("/") == "/app" else raw_path.lstrip("/")
+        target = (APP_DIST / rel_path).resolve()
+        if not target.is_relative_to(APP_DIST.resolve()) or not target.is_file():
+            return False
+        content_type = APP_TYPES.get(target.suffix.lower())
+        if content_type is None:
+            return False
+        self._send_file(target, content_type)
+        return True
+
+    def do_POST(self):
+        raw_path = self.path.split("?", 1)[0]
+        if raw_path != "/api/agent/chat":
+            self._send(404, b'{"error":"not found"}')
+            return
+        try:
+            length = min(int(self.headers.get("Content-Length") or 0), 1_000_000)
+            body = json.loads(self.rfile.read(length) or b"{}")
+            text = str((body.get("messages") or [{}])[-1].get("text") or "").strip()
+        except (ValueError, AttributeError, IndexError):
+            self._send(400, json.dumps({"error": "bad request"}).encode())
+            return
+        if not text:
+            self._send(400, json.dumps({"error": "Say what you need done."}).encode())
+            return
+        started = start_chat_run(text)
+        now = datetime.now().strftime("%H:%M")
+        if started["busy"]:
+            reply = ("I'm already on a chore, and I only run one at a time so runs can't collide. "
+                     "Ask me again when it's finished.")
+            self._send(200, json.dumps({"reply": reply, "toolEvents": [], "runId": started["run_id"],
+                                        "busy": True}).encode())
+            return
+        task, run_id = started["task"], started["run_id"]
+        nice = task.replace("-", " ")
+        reply = (f"On it: **{nice}**.\n\nI'm running it now in a smol sandbox with a Notte browser. "
+                 "The official grader checks the result, and I'll text you on WhatsApp when it's confirmed.")
+        event = {"id": f"evt_{run_id}", "name": "start_chore", "args": {"task": task},
+                 "result": {"run_id": run_id, "stack": "smol Cloud + Notte + official verifier"},
+                 "status": "completed", "timestamp": now}
+        chore = {"id": f"chore_{run_id}", "title": nice.capitalize(), "choreType": "cancel",
+                 "status": "in_progress", "service": "Bayline", "amountCents": 0, "task": task, "runId": run_id}
+        self._send(200, json.dumps({"reply": reply, "toolEvents": [event], "runId": run_id, "task": task,
+                                    "mutations": {"createdChores": [chore], "updatedChores": []}}).encode())
+
     def do_GET(self):
         raw_path = self.path.split("?", 1)[0]
+        if raw_path.startswith("/api/agent/run/"):
+            status = chat_run_status(raw_path.rsplit("/", 1)[-1])
+            if status is None:
+                self._send(404, b'{"error":"unknown run"}')
+                return
+            status.pop("started_epoch", None)
+            self._send(200, json.dumps(status).encode())
+            return
+        if raw_path.rstrip("/") == "/app" or raw_path.startswith(("/assets/", "/src/assets/")):
+            if self._serve_app(raw_path):
+                return
         if raw_path.startswith("/api/model"):
             snapshot, error = INDEXER.get()
             if snapshot is None:

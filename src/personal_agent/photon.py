@@ -108,7 +108,7 @@ def notify_done(
     receipt: str = "",
     trace_url: str = "",
 ) -> Notification:
-    lines = [f"Butler: done — {task}."]
+    lines = [f"Tabby: done — {task}."]
     if confirmation:
         lines.append(f"Confirmation {confirmation} · spent ${spend_cents / 100:,.2f}.")
     else:
@@ -121,7 +121,7 @@ def notify_done(
 
 
 def notify_failed(task: str, *, reason: str = "", spend_cents: int = 0) -> Notification:
-    text = f"Butler: could not finish {task}. {reason or 'Nothing was changed.'}".strip()
+    text = f"Tabby: could not finish {task}. {reason or 'Nothing was changed.'}".strip()
     if spend_cents:
         text += f" Spent ${spend_cents / 100:,.2f}."
     return send_text(text)

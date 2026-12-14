@@ -1,0 +1,63 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+    --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    --tabby-ginger: #F4A259;
+    --tabby-teal: #2A9D8F;
+    --tabby-gold: #F9C74F;
+    --tabby-cream: #FFFDF9;
+    --tabby-ink: #3A2618;
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.tabby-card {
+  box-shadow: 0 6px 24px -8px rgba(92, 54, 24, 0.09);
+}
+
+.dark .tabby-card {
+  box-shadow: 0 6px 24px -8px rgba(0, 0, 0, 0.35);
+}
+
+@keyframes tabby-bob {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+
+.animate-tabby-bob {
+  animation: tabby-bob 1.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-tabby-bob {
+    animation: none;
+  }
+}
+
+@keyframes tabby-slide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.tabby-slide-in { animation: tabby-slide-in 220ms ease-out; }
+@media (prefers-reduced-motion: reduce) { .tabby-slide-in { animation: none; } }
