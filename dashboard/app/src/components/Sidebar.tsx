@@ -214,7 +214,7 @@ export function Sidebar({
                     {thread.updatedAt}
                   </span>
                 </button>
-                {threads.length > 1 && (
+                {(threads.length > 1 || thread.messages.length > 0) && (
                   <button
                     type="button"
                     onClick={() => onDeleteThread(thread.id)}

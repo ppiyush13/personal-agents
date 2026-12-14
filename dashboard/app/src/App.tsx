@@ -341,7 +341,17 @@ export default function App() {
   function handleDeleteThread(id: string) {
     setThreads((prev) => {
       const remaining = prev.filter((t) => t.id !== id);
-      if (remaining.length === 0) return prev;
+      if (remaining.length === 0) {
+        // Deleting the only chat leaves a fresh, empty one in its place.
+        const fresh: ConversationThread = {
+          id: `thread_${Date.now()}`,
+          title: "New chat",
+          updatedAt: "Just now",
+          messages: [],
+        };
+        setActiveThreadId(fresh.id);
+        return [fresh];
+      }
       if (id === activeThreadId) {
         setActiveThreadId(remaining[0].id);
       }
