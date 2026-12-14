@@ -21,6 +21,7 @@ interface ChatWorkspaceProps {
   mode: "home" | "chat";
   messages: ChatMessage[];
   isSending: boolean;
+  runStatus?: { title: string; stage: string } | null;
   errorBanner: string | null;
   onDismissError: () => void;
   onSendMessage: (text: string) => void;
@@ -103,6 +104,7 @@ export function ChatWorkspace({
   mode,
   messages,
   isSending,
+  runStatus = null,
   errorBanner,
   onDismissError,
   onSendMessage,
@@ -310,6 +312,23 @@ export function ChatWorkspace({
                   </div>
                 );
               })}
+
+              {runStatus && !isSending && (
+                <div
+                  data-run-status
+                  role="status"
+                  className="ml-[54px] flex items-center gap-2 text-xs text-[#8B6F5C] dark:text-[#A9927E]"
+                >
+                  <span className="h-2 w-2 shrink-0 animate-pulse rounded-full bg-[#F4A259]" aria-hidden="true" />
+                  <span>
+                    <span className="font-semibold text-[#3A2618] dark:text-[#FFF8EE]">
+                      {runStatus.stage}
+                    </span>
+                    <span aria-hidden="true"> · </span>
+                    {runStatus.title}
+                  </span>
+                </div>
+              )}
 
               {isSending && (
                 <div className="flex items-start gap-3.5">

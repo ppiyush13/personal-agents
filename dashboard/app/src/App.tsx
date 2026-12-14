@@ -18,6 +18,7 @@ import type {
   ChatMessage,
   ChoreItem,
   ConversationThread,
+  MediaItem,
   PlaybookLesson,
   TabbyStatus,
   TabbyTone,
@@ -27,6 +28,8 @@ import type {
 } from "./types/agent";
 
 const STORAGE_KEY = "tabby_personal_agent_v5";
+const BUSY_NOTE =
+  "Waiting: Tabby runs one chore at a time. Press Ask Tabby when the current one finishes.";
 
 interface PersistedState {
   threads: ConversationThread[];
@@ -249,6 +252,7 @@ export default function App() {
   const [model, setModel] = useState<LiveModel | null>(null);
   const [inspectId, setInspectId] = useState<string | null>(null);
   const pollers = useRef<Set<string>>(new Set());
+  const adding = useRef(false);
 
   useEffect(() => {
     let stopped = false;
@@ -347,7 +351,16 @@ export default function App() {
     }
   }
 
-  async function sendMessage(text: string, targetThreadId?: string) {
+  async function sendMessage(
+    text: string,
+    targetThreadId?: string,
+    opts: {
+      stay?: boolean;
+      chore?: Partial<ChoreItem>;
+      replaceId?: string;
+      queuedFallback?: Omit<ChoreItem, "id">;
+    } = {}
+  ) {
     let threadId = targetThreadId ?? activeThread.id;
 
     // If sending from Home while the active thread already has messages, start a fresh thread
@@ -355,7 +368,7 @@ export default function App() {
       threadId = handleCreateThread();
     }
 
-    navigateToView("chat");
+    if (!opts.stay) navigateToView("chat");
 
     const nowTime = new Date().toLocaleTimeString([], {
       hour: "2-digit",
@@ -427,15 +440,29 @@ export default function App() {
         );
       }
 
-      if (data.mutations) {
-        data.mutations.createdChores = data.mutations.createdChores.map((c) => ({
+      if (data.busy) {
+        // One official run at a time: keep the chore as "Up Next" instead of dropping it.
+        if (opts.replaceId) {
+          const waitingId = opts.replaceId;
+          setChores((prev) =>
+            prev.map((c) => (c.id === waitingId ? { ...c, note: BUSY_NOTE } : c))
+          );
+        } else if (opts.queuedFallback) {
+          addQueuedChore(opts.queuedFallback, BUSY_NOTE);
+        }
+      } else if (data.mutations) {
+        const created = (data.mutations.createdChores ?? []).map((c) => ({
           ...c,
           group: "chat" as const,
           choreType: choreTypeFor(c.task ?? ""),
+          ...opts.chore,
+          threadId,
+          note: "Queued",
         }));
+        const drop = new Set([...created.map((c) => c.id), opts.replaceId ?? ""]);
+        setChores((prev) => [...created, ...prev.filter((c) => !drop.has(c.id))]);
+        if (data.runId) pollRun(threadId, data.runId);
       }
-      applyMutations(data.mutations);
-      if (data.runId && !data.busy) pollRun(threadId, data.runId);
 
       const newEvents = Array.isArray(data.toolEvents) ? data.toolEvents : [];
       if (newEvents.length > 0) {
@@ -472,6 +499,9 @@ export default function App() {
           ? err.message
           : "Could not reach Tabby right now.";
       setErrorBanner(message);
+      if (opts.queuedFallback) {
+        addQueuedChore(opts.queuedFallback, `Not started: ${message}`);
+      }
     } finally {
       setIsSending(false);
     }
@@ -501,6 +531,18 @@ export default function App() {
     const timer = window.setInterval(async () => {
       try {
         const response = await fetch(`/api/agent/run/${runId}`);
+        if (response.status === 404) {
+          window.clearInterval(timer);
+          pollers.current.delete(runId);
+          setChores((prev) =>
+            prev.map((c) =>
+              c.runId === runId
+                ? { ...c, status: "queued", note: "Run not found on the server; ask Tabby again." }
+                : c
+            )
+          );
+          return;
+        }
         if (!response.ok) return;
         const run = (await response.json()) as {
           state: string;
@@ -517,12 +559,13 @@ export default function App() {
           notte_session?: string;
           traceroot_run_ids?: string[];
           job?: string;
+          media?: MediaItem[];
         };
         if (run.state !== "done") {
           if (run.stage && run.stage !== lastStage) {
             lastStage = run.stage;
             setChores((prev) =>
-              prev.map((c) => (c.runId === runId ? { ...c, service: run.stage ?? c.service } : c))
+              prev.map((c) => (c.runId === runId ? { ...c, note: run.stage } : c))
             );
           }
           return;
@@ -559,8 +602,11 @@ export default function App() {
                   ...c,
                   status: run.passed ? "verified" : "queued",
                   ok: Boolean(run.passed),
-                  service: "Chat · smol + Notte",
+                  note: run.passed ? undefined : "Official grade 0/1; not done.",
                   confirmationCode: run.confirmation ?? undefined,
+                  amountCents:
+                    typeof run.spend_cents === "number" ? run.spend_cents : c.amountCents,
+                  media: run.media ?? [],
                   failedChecks: run.grade?.failed ?? [],
                   notteSession: run.notte_session,
                   notteUrl: run.notte_session ? "https://console.notte.cc/sessions" : undefined,
@@ -582,11 +628,82 @@ export default function App() {
     }, 3000);
   }
 
-  function handleRunChoreWithTabby(prompt: string) {
-    const newId = handleCreateThread();
-    navigateToView("chat");
-    void sendMessage(prompt, newId);
+  function addQueuedChore(chore: Omit<ChoreItem, "id">, note: string) {
+    setChores((prev) => {
+      const key = chore.title.trim().toLowerCase();
+      const waiting = prev.find(
+        (c) => !c.runId && c.status === "queued" && c.title.trim().toLowerCase() === key
+      );
+      if (waiting) return prev.map((c) => (c === waiting ? { ...c, note } : c));
+      return [
+        { ...chore, id: `chore_${Date.now()}`, status: "queued", group: "chat", note },
+        ...prev,
+      ];
+    });
   }
+
+  function choreDetails(chore: Omit<ChoreItem, "id">): Partial<ChoreItem> {
+    return {
+      title: chore.title,
+      choreType: chore.choreType,
+      amountCents: chore.amountCents,
+      ...(chore.service ? { service: chore.service } : {}),
+    };
+  }
+
+  // "Add Task" starts a real run through the same endpoint as chat, without leaving Tasks.
+  function handleAddChore(chore: Omit<ChoreItem, "id">) {
+    if (adding.current) return;
+    adding.current = true;
+    const newId = handleCreateThread();
+    void sendMessage(chore.title, newId, {
+      stay: true,
+      chore: choreDetails(chore),
+      queuedFallback: chore,
+    }).finally(() => {
+      adding.current = false;
+    });
+  }
+
+  function handleRunChoreWithTabby(chore: ChoreItem) {
+    const newId = handleCreateThread();
+    const waiting = chore.group === "chat" && !chore.runId;
+    void sendMessage(
+      chore.title,
+      newId,
+      waiting ? { chore: choreDetails(chore), replaceId: chore.id } : {}
+    );
+  }
+
+  // After a reload, pick up runs that were still in flight and fetch media for finished ones.
+  useEffect(() => {
+    for (const chore of initial.chores) {
+      if (!chore.runId) continue;
+      const runId = chore.runId;
+      if (chore.status === "in_progress") {
+        pollRun(chore.threadId ?? "", runId);
+      } else if (chore.status === "verified" && !(chore.media ?? []).length) {
+        fetch(`/api/agent/run/${runId}`)
+          .then((r) => (r.ok ? r.json() : null))
+          .then((run: { media?: MediaItem[] } | null) => {
+            if (!run?.media?.length) return;
+            setChores((prev) =>
+              prev.map((c) => (c.runId === runId ? { ...c, media: run.media } : c))
+            );
+          })
+          .catch(() => undefined);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const runInFlight =
+    chores.find(
+      (c) =>
+        c.status === "in_progress" &&
+        c.runId &&
+        (!c.threadId || c.threadId === activeThread.id)
+    ) ?? null;
 
   return (
     <div className="flex h-screen w-full overflow-hidden bg-[#FFFDF9] text-[#3A2618] dark:bg-[#19130F] dark:text-[#FDF6EC]">
@@ -707,6 +824,11 @@ export default function App() {
               lessons={lessons}
               approvalCapDollars={approvalCapDollars}
               onNavigateView={(view) => navigateToView(view)}
+              runStatus={
+                runInFlight
+                  ? { title: runInFlight.title, stage: runInFlight.note || "Running" }
+                  : null
+              }
             />
           )}
 
@@ -714,17 +836,8 @@ export default function App() {
             <ChoresWorkspace
               chores={allChores}
               onInspectChore={(chore) => setInspectId(chore.id)}
-              onAddChore={(chore) =>
-                setChores((prev) => [
-                  { ...chore, id: `chore_${Date.now()}` },
-                  ...prev,
-                ])
-              }
-              onUpdateChore={(id, patch) =>
-                setChores((prev) =>
-                  prev.map((c) => (c.id === id ? { ...c, ...patch } : c))
-                )
-              }
+              onAddChore={handleAddChore}
+              isAdding={isSending}
               onDeleteChore={(id) =>
                 setChores((prev) => prev.filter((c) => c.id !== id))
               }

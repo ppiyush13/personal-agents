@@ -115,7 +115,8 @@ def pick_task(text: str) -> str:
 def another_runner_active() -> bool:
     """Only one official runner at a time: demo, sweep, held-out or a chat chore."""
     try:
-        out = subprocess.run(["ps", "-eo", "command"], capture_output=True, text=True, timeout=5).stdout
+        out = subprocess.run(["ps", "-eo", "command"], capture_output=True, text=True, timeout=5,
+                             check=False).stdout
     except (OSError, subprocess.SubprocessError):
         return False
     # Count real interpreter processes only, not a shell whose command text mentions a script.
@@ -364,6 +365,41 @@ def trial_media(trial_dir: Path, session: str | None) -> list[dict]:
         if item:
             seen[digest] = item
             media.append(item)
+    return media
+
+
+def chat_run_media(run: dict) -> list[dict]:
+    """Media for one finished chat run: cached replay and the worker's own screenshots."""
+    job_rel = run.get("job")
+    job = ROOT / job_rel if isinstance(job_rel, str) and job_rel else None
+    session = run.get("notte_session") if isinstance(run.get("notte_session"), str) else None
+    media: list[dict] = []
+    if job and job.is_dir() and ARTIFACTS.resolve() in job.resolve().parents:
+        for trial in sorted(p for p in job.iterdir() if (p / "agent").is_dir()):
+            # Named by what the worker called them, "before" shots first.
+            shots = sorted((trial / "agent").glob("*.png"), key=lambda q: ("before" not in q.stem, q.name))
+            if shots and not any(q.stem[-1:].isdigit() for q in shots):
+                video = replay_item(session)
+                items = [image_item(q, q.stem.replace("-", " ").capitalize()) for q in shots]
+                media = [m for m in [video, *items] if m]
+            else:
+                media = trial_media(trial, session)
+            if media:
+                break
+    if not media and session:
+        video = replay_item(session)
+        if video:
+            media.append(video)
+    if not any(m.get("kind") == "image" for m in media) and job_rel and DEMO.is_dir():
+        # The specialist saves its screenshots under artifacts/demo/<time>/; take this job's only.
+        for directory in sorted((d for d in DEMO.iterdir() if d.is_dir()), reverse=True):
+            if as_dict(load_json(directory / "summary.json")).get("job") != job_rel:
+                continue
+            for path in sorted(directory.glob("*.png")):
+                item = image_item(path, path.stem.replace("-", " ").capitalize())
+                if item:
+                    media.append(item)
+            break
     return media
 
 
@@ -1154,11 +1190,13 @@ class Handler(BaseHTTPRequestHandler):
                 self._send(404, b'{"error":"unknown run"}')
                 return
             status.pop("started_epoch", None)
+            if status.get("state") == "done":
+                status["media"] = chat_run_media(status)
             self._send(200, json.dumps(status).encode())
             return
-        if raw_path.rstrip("/") == "/app" or raw_path.startswith(("/assets/", "/src/assets/")):
-            if self._serve_app(raw_path):
-                return
+        is_app = raw_path.rstrip("/") == "/app" or raw_path.startswith(("/assets/", "/src/assets/"))
+        if is_app and self._serve_app(raw_path):
+            return
         if raw_path.startswith("/api/model"):
             snapshot, error = INDEXER.get()
             if snapshot is None:

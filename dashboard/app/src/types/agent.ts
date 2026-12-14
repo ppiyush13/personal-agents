@@ -53,6 +53,9 @@ export interface ChoreItem {
   gradeFile?: string;
   gradedAt?: string;
   runId?: string;
+  // Live stage of a run in flight, or why a chore is still waiting.
+  note?: string;
+  threadId?: string;
 }
 
 export interface MediaItem {

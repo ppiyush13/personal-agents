@@ -16,12 +16,9 @@ import { TabbyImage } from "./TabbyAvatar";
 interface ChoresWorkspaceProps {
   chores: ChoreItem[];
   onAddChore: (chore: Omit<ChoreItem, "id">) => void;
-  onUpdateChore: (
-    id: string,
-    patch: Partial<Pick<ChoreItem, "status" | "confirmationCode">>
-  ) => void;
+  isAdding?: boolean;
   onDeleteChore: (id: string) => void;
-  onRunChoreWithTabby: (prompt: string) => void;
+  onRunChoreWithTabby: (chore: ChoreItem) => void;
   onBack: () => void;
   onInspectChore?: (chore: ChoreItem) => void;
 }
@@ -41,7 +38,7 @@ function formatCents(cents: number): string {
 export function ChoresWorkspace({
   chores,
   onAddChore,
-  onUpdateChore,
+  isAdding = false,
   onDeleteChore,
   onRunChoreWithTabby,
   onBack,
@@ -80,7 +77,7 @@ export function ChoresWorkspace({
   function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     const trimmed = title.trim();
-    if (!trimmed) return;
+    if (!trimmed || isAdding) return;
     const parsedDollars = Number.parseFloat(dollars);
     const amountCents =
       Number.isFinite(parsedDollars) && parsedDollars >= 0
@@ -90,28 +87,12 @@ export function ChoresWorkspace({
       title: trimmed,
       choreType,
       status: "queued",
-      service: service.trim() || "Personal Account",
+      service: service.trim(),
       amountCents,
     });
     setTitle("");
     setService("");
     setDollars("0.00");
-  }
-
-  function cycleStatus(chore: ChoreItem) {
-    const next: ChoreStatus =
-      chore.status === "queued"
-        ? "in_progress"
-        : chore.status === "in_progress"
-          ? "verified"
-          : "queued";
-    onUpdateChore(chore.id, {
-      status: next,
-      confirmationCode:
-        next === "verified" && !chore.confirmationCode
-          ? `TB-${Math.random().toString(36).slice(2, 8).toUpperCase()}`
-          : chore.confirmationCode,
-    });
   }
 
   return (
@@ -213,11 +194,11 @@ export function ChoresWorkspace({
           <div className="sm:col-span-2">
             <button
               type="submit"
-              disabled={!title.trim()}
+              disabled={!title.trim() || isAdding}
               className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[#2A9D8F] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#238579] disabled:cursor-not-allowed disabled:opacity-45 whitespace-nowrap"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
-              <span>Add Task</span>
+              <span>{isAdding ? "Starting…" : "Add Task"}</span>
             </button>
           </div>
         </form>
@@ -339,12 +320,17 @@ export function ChoresWorkspace({
                           ? "text-[#B85A18] dark:text-[#F4A259]"
                           : "text-[#8B6F5C] dark:text-[#A9927E]";
 
+                    const graded =
+                      chore.group === "public" || chore.group === "heldout";
+                    const running = chore.status === "in_progress";
+
                     return (
                       <tr
                         key={chore.id}
+                        data-chore-id={chore.id}
                         onClick={(event) => {
                           const target = event.target as HTMLElement;
-                          if (!chore.task || target.closest("a, input, select, [aria-label^='Delete'], [aria-label^='Remove']")) return;
+                          if (!chore.task || target.closest("a, input, select, [data-row-action]")) return;
                           onInspectChore?.(chore);
                         }}
                         className={`transition-colors hover:bg-[#FFF9EE] dark:hover:bg-[#2A1F17] ${
@@ -352,11 +338,7 @@ export function ChoresWorkspace({
                         }`}
                       >
                         <td className="py-3 pr-3 pl-4">
-                          <button
-                            type="button"
-                            onClick={() => cycleStatus(chore)}
-                            className="flex items-start gap-2.5 text-left"
-                          >
+                          <div className="flex items-start gap-2.5 text-left">
                             <StatusIcon
                               className={`mt-0.5 h-4 w-4 shrink-0 ${statusColor}`}
                               aria-hidden="true"
@@ -372,22 +354,26 @@ export function ChoresWorkspace({
                                 {chore.title}
                               </p>
                               <p className="text-xs text-[#8B6F5C] dark:text-[#98806D]">
-                                {chore.service}
+                                {chore.service || "—"}
                               </p>
+                              {chore.note && (
+                                <p
+                                  data-chore-note
+                                  className="mt-0.5 text-xs text-[#B85A18] dark:text-[#F4A259]"
+                                >
+                                  {chore.note}
+                                </p>
+                              )}
                             </div>
-                          </button>
+                          </div>
                         </td>
                         <td className="px-3 py-3 text-xs font-medium text-[#6E5442] whitespace-nowrap dark:text-[#DFCBB8]">
                           {CHORE_TYPE_META[chore.choreType].label}
                         </td>
                         <td className="px-3 py-3 whitespace-nowrap">
-                          <button
-                            type="button"
-                            onClick={() => cycleStatus(chore)}
-                            className={`text-xs font-medium hover:underline ${statusColor}`}
-                          >
+                          <span className={`text-xs font-medium ${statusColor}`}>
                             {STATUS_LABELS[chore.status]}
-                          </button>
+                          </span>
                         </td>
                         <td className="px-3 py-3 font-mono text-xs text-[#6E5442] whitespace-nowrap dark:text-[#BBA793]">
                           {chore.confirmationCode || "—"}
@@ -397,14 +383,11 @@ export function ChoresWorkspace({
                         </td>
                         <td className="py-3 pr-4 pl-2 text-right whitespace-nowrap">
                           <div className="inline-flex items-center gap-1">
-                            {!isDone && (
+                            {!isDone && !running && (
                               <button
                                 type="button"
-                                onClick={() =>
-                                  onRunChoreWithTabby(
-                                    `Please help me handle this task for "${chore.service}": ${chore.title}`
-                                  )
-                                }
+                                data-row-action
+                                onClick={() => onRunChoreWithTabby(chore)}
                                 title="Ask Tabby to handle this"
                                 className="inline-flex items-center gap-1 rounded-lg border border-[#E6D4BC] bg-[#FFFDF9] px-2.5 py-1 text-xs font-medium text-[#1F7A6F] transition-colors hover:border-[#2A9D8F] hover:bg-[#EBF7F5] dark:border-[#3D2E22] dark:bg-[#19130F] dark:text-[#52C4B6] dark:hover:bg-[#1D2D2A]"
                               >
@@ -412,14 +395,17 @@ export function ChoresWorkspace({
                                 <span>Ask Tabby</span>
                               </button>
                             )}
+                            {!graded && !running && (
                             <button
                               type="button"
+                              data-row-action
                               onClick={() => onDeleteChore(chore.id)}
                               aria-label={`Delete task ${chore.title}`}
                               className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#9A7D67] transition-colors hover:bg-[#FAF1E4] hover:text-red-600 dark:hover:bg-[#33261C] dark:hover:text-red-400"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
+                            )}
                           </div>
                         </td>
                       </tr>
