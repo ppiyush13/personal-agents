@@ -150,19 +150,30 @@ export function PolicyWorkspace({
               </p>
             </div>
             <div className="flex flex-wrap gap-1.5">
-              {PRESET_CHECKS.map((preset) => (
-                <button
-                  key={preset.name}
-                  type="button"
-                  onClick={() => {
-                    setSampleRequest(preset.request);
-                    setSampleControl(preset.label);
-                  }}
-                  className="rounded-lg border border-[#E6D4BC] bg-[#FFFDF9] px-2.5 py-1 text-xs font-medium text-[#573F2E] transition-colors hover:border-[#F4A259] hover:text-[#3A2618] dark:border-[#3D2E22] dark:bg-[#19130F] dark:text-[#DFCBB8]"
-                >
-                  {preset.name}
-                </button>
-              ))}
+              {PRESET_CHECKS.map((preset) => {
+                // Selected while the two fields still hold this example, so editing either
+                // field clears the highlight.
+                const selected =
+                  sampleRequest === preset.request && sampleControl === preset.label;
+                return (
+                  <button
+                    key={preset.name}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setSampleRequest(preset.request);
+                      setSampleControl(preset.label);
+                    }}
+                    className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors active:scale-95 ${
+                      selected
+                        ? "border-[#2A9D8F] bg-[#2A9D8F] text-white shadow-sm dark:border-[#2A9D8F] dark:bg-[#2A9D8F] dark:text-white"
+                        : "border-[#E6D4BC] bg-[#FFFDF9] text-[#573F2E] hover:border-[#F4A259] hover:text-[#3A2618] dark:border-[#3D2E22] dark:bg-[#261D17] dark:text-[#DFCBB8] dark:hover:border-[#F4A259] dark:hover:text-[#FFF8EE]"
+                    }`}
+                  >
+                    {preset.name}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
