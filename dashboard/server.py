@@ -1195,7 +1195,8 @@ class Handler(BaseHTTPRequestHandler):
             nice = task_guess.replace("-", " ")
             conf = f", confirmation **{earlier['confirmation']}**" if earlier["confirmation"] else ""
             note = f"Already paid on {earlier['paid_time']}{conf.replace('**', '')}"
-            reply = (f"I've already done **{nice}** this month: paid on {earlier['paid_time']}{conf}.\n\n"
+            reply = (f"❌ **Not paid.** I've already done **{nice}** this month: "
+                     f"paid on {earlier['paid_time']}{conf}.\n\n"
                      "I won't pay the same bill twice. If you really want a second payment, "
                      "say \"pay it again\".")
             event = {"id": f"evt_dup_{int(time.time())}", "name": "duplicate_payment_check",

@@ -6,6 +6,7 @@ import {
   ChevronDown,
   ChevronRight,
   ShieldCheck,
+  XCircle,
 } from "lucide-react";
 import { STARTER_PROMPTS, TABBY_ASSETS } from "../data/defaults";
 import type {
@@ -35,28 +36,48 @@ const FRIENDLY_TOOL_NAMES: Record<string, string> = {
   check_policy_control: "Safety check",
   create_chore: "Added task",
   update_chore: "Updated task",
+  start_chore: "Started the chore",
+  official_grade: "Official grade",
+  whatsapp_via_photon: "WhatsApp message",
+  duplicate_payment_check: "Already-paid check",
 };
 
 function ToolActivityTrace({ events }: { events: ToolEvent[] }) {
   const [expanded, setExpanded] = useState(false);
 
   if (events.length === 0) return null;
+  // A stopped step means the action was not taken: say so in red, with a cross.
+  const stopped = events.filter((e) => e.status !== "completed").length;
 
   return (
-    <div className="mt-3 rounded-xl border border-[#E8D8C3] bg-[#FDF7EC] dark:border-[#3D2E22] dark:bg-[#271E17]">
+    <div
+      className={`mt-3 rounded-xl border ${
+        stopped > 0
+          ? "border-red-200 bg-red-50 dark:border-red-900/50 dark:bg-red-950/30"
+          : "border-[#E8D8C3] bg-[#FDF7EC] dark:border-[#3D2E22] dark:bg-[#271E17]"
+      }`}
+    >
       <button
         type="button"
         onClick={() => setExpanded((prev) => !prev)}
         className="flex w-full items-center justify-between px-3.5 py-2 text-left text-xs font-medium text-[#573F2E] hover:text-[#3A2618] dark:text-[#DFCBB8] dark:hover:text-[#FFF8EE]"
       >
         <span className="flex items-center gap-2">
-          <ShieldCheck
-            className="h-3.5 w-3.5 text-[#2A9D8F] dark:text-[#52C4B6]"
-            aria-hidden="true"
-          />
-          <span>
-            Tabby checked {events.length}{" "}
-            {events.length === 1 ? "step" : "steps"}
+          {stopped > 0 ? (
+            <XCircle
+              className="h-4 w-4 text-red-600 dark:text-red-400"
+              aria-hidden="true"
+            />
+          ) : (
+            <ShieldCheck
+              className="h-3.5 w-3.5 text-[#2A9D8F] dark:text-[#52C4B6]"
+              aria-hidden="true"
+            />
+          )}
+          <span className={stopped > 0 ? "text-red-800 dark:text-red-200" : ""}>
+            {stopped > 0
+              ? "Not done: Tabby stopped here"
+              : `Tabby checked ${events.length} ${events.length === 1 ? "step" : "steps"}`}
           </span>
           <span className="text-[#B79D88]" aria-hidden="true">
             ·
@@ -83,14 +104,16 @@ function ToolActivityTrace({ events }: { events: ToolEvent[] }) {
                   {FRIENDLY_TOOL_NAMES[event.name] ?? event.name}
                 </span>
                 <span className="font-mono tabular-nums text-[11px] text-[#8B6F5C] dark:text-[#A9927E]">
-                  {event.status === "completed" ? "Done" : "Paused by safety"} ·{" "}
+                  {event.status === "completed" ? "Done" : "❌ Stopped"} ·{" "}
                   {event.timestamp}
                 </span>
               </div>
               <p className="mt-1 text-[11px] text-[#6E5442] break-words dark:text-[#C4AE9A]">
-                {Object.entries(event.args)
-                  .map(([k, v]) => `${k}: ${String(v)}`)
-                  .join(" · ")}
+                {typeof event.args.task === "string" && event.args.task
+                  ? String(event.args.task).replace(/-/g, " ")
+                  : Object.entries(event.args)
+                      .map(([k, v]) => `${k}: ${String(v)}`)
+                      .join(" · ")}
               </p>
             </div>
           ))}
