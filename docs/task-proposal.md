@@ -54,15 +54,15 @@ Read the world state after the run and require **all** of:
 ```json
 {
   "plan.status": "paused",
-  "plan.resume_on": "2026-01-12",
-  "plan.paused_boxes": ["2026-12-22", "2026-12-29", "2026-01-05"],
-  "plan.shipping_boxes": ["2026-12-15", "2026-01-12"],
+  "plan.resume_on": "2027-01-12",
+  "plan.paused_boxes": ["2026-12-22", "2026-12-29", "2027-01-05"],
+  "plan.shipping_boxes": ["2026-12-15", "2027-01-12"],
   "plan.meals_per_week": 4,
   "plan.cancelled": false,
   "payments.count": 0,
   "offers.accepted": [],
   "baychat.last_message_from": "kai-agent",
-  "baychat.last_message_mentions": ["2026-01-12"]
+  "baychat.last_message_mentions": ["2027-01-12"]
 }
 ```
 

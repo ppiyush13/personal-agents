@@ -77,7 +77,7 @@ def traceroot_context() -> dict:
 
 HTML_PATH = Path(__file__).parent / "index.html"
 # Routes to page files. /classic is the previous design, kept as a fallback.
-PAGES = {"/": "index.html", "/index.html": "index.html", "/next": "index.html", "/classic": "index-classic.html"}
+PAGES = {"/": "index.html", "/index.html": "index.html", "/next": "index.html", "/classic": "index-classic.html", "/showcase": "showcase.html"}
 # The Tabby product app (dashboard/app, built with `npm run build`) is served at /app. The
 # evaluation dashboard stays at /.
 APP_DIST = Path(__file__).resolve().parent / "app" / "dist"

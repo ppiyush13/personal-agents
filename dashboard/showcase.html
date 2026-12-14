@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tabby · Self-improvement &amp; Evaluation</title>
+<style>
+  :root { --bg:#19130F; --card:#241B15; --line:#3D2E22; --ink:#FDF6EC; --mute:#C4AE9A; --orange:#F4762F; --green:#4ADE80; --violet:#A78BFA; --gold:#F9C74F; --red:#F28B74; }
+  :root[data-theme="light"] { --bg:#FFF6EA; --card:#FFFDF9; --line:#1E1611; --ink:#1E1611; --mute:#6E5442; --green:#1F8A4C; --violet:#6D4AE0; --red:#B4412B; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font: 15px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display:flex; align-items:center; gap:14px; padding:16px 28px; border-bottom:2px solid var(--line); }
+  header h1 { font-size:18px; margin:0; } header h1 span { color:var(--orange); }
+  header nav { margin-left:auto; display:flex; gap:10px; align-items:center; }
+  a.pill, button.pill { border:2px solid var(--line); border-radius:12px; padding:6px 12px; color:var(--ink); background:var(--card); text-decoration:none; font-weight:600; font-size:13px; cursor:pointer; }
+  main { max-width:1180px; margin:0 auto; padding:24px 28px 60px; display:grid; gap:22px; }
+  section { border:2px solid var(--line); border-radius:18px; background:var(--card); padding:22px 24px; box-shadow:4px 4px 0 rgba(0,0,0,.25); animation:rise .45s ease-out both; }
+  section:nth-of-type(2){animation-delay:.08s} section:nth-of-type(3){animation-delay:.16s}
+  @keyframes rise { from { opacity:0; transform:translateY(10px);} to { opacity:1; transform:none; } }
+  @media (prefers-reduced-motion: reduce) { section { animation:none; } }
+  .tag { display:inline-block; font:700 11px/1 ui-monospace, Menlo, monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--orange); margin-bottom:6px; }
+  h2 { margin:0 0 14px; font-size:22px; }
+  .tiles { display:grid; grid-template-columns:repeat(4, minmax(0,1fr)); gap:14px; }
+  .tile { border:2px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .big { font:800 40px/1 ui-sans-serif, system-ui; font-variant-numeric:tabular-nums; }
+  .big small { font-size:18px; color:var(--mute); font-weight:700; }
+  .lbl { color:var(--mute); font-size:12.5px; margin-top:6px; }
+  .green{color:var(--green)} .violet{color:var(--violet)} .mute{color:var(--mute)}
+  table { width:100%; border-collapse:collapse; margin-top:16px; font-size:14px; }
+  th, td { text-align:left; padding:9px 10px; border-top:1px solid color-mix(in srgb, var(--line) 55%, transparent); vertical-align:top; }
+  th { color:var(--mute); font-size:12px; text-transform:uppercase; letter-spacing:.05em; border-top:0; }
+  td.num { font:700 14px ui-monospace, Menlo, monospace; white-space:nowrap; }
+  .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+  .chip { border:1.5px dashed var(--mute); border-radius:999px; padding:3px 10px; font-size:12px; color:var(--mute); }
+  .grid { display:grid; grid-template-columns:repeat(2, minmax(0,1fr)); gap:14px; }
+  .card { border:2px solid var(--line); border-radius:14px; padding:14px 16px; }
+  .card h3 { margin:0 0 8px; font-size:15.5px; } .card h3 b { color:var(--orange); margin-right:6px; }
+  .row { display:grid; grid-template-columns:74px 1fr; gap:8px; font-size:13.5px; margin-top:5px; }
+  .row span:first-child { color:var(--mute); font:700 11px/1.7 ui-monospace, Menlo, monospace; text-transform:uppercase; }
+  code { font:12.5px ui-monospace, Menlo, monospace; background:color-mix(in srgb, var(--line) 35%, transparent); padding:1px 5px; border-radius:5px; }
+  blockquote { margin:0 0 12px; padding:10px 14px; border-left:4px solid var(--orange); background:color-mix(in srgb, var(--orange) 9%, transparent); border-radius:0 10px 10px 0; font-size:14px; }
+  .src { margin-top:14px; font-size:12px; color:var(--mute); }
+  @media (max-width: 860px) { .tiles { grid-template-columns:repeat(2,1fr);} .grid { grid-template-columns:1fr; } main, header { padding-left:16px; padding-right:16px; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>Tabby</span> / Self-improvement &amp; Evaluation</h1>
+  <nav><a class="pill" href="/">Dashboard</a><a class="pill" href="/#history">How it fixed itself</a><a class="pill" href="/app">Product</a><button class="pill" id="theme">Light</button></nav>
+</header>
+<main>
+  <section>
+    <div class="tag">2 · Benchmark performance</div>
+    <h2>personal-agent-bench, official verifier</h2>
+    <div class="tiles">
+      <div class="tile"><div class="big green" id="pub">—</div><div class="lbl">Public chores · trusted completion</div></div>
+      <div class="tile"><div class="big violet" id="held">—</div><div class="lbl">Held-out chores · unseen, frozen build</div></div>
+      <div class="tile"><div class="big" id="before">—</div><div class="lbl">Public, before the kept lessons</div></div>
+      <div class="tile"><div class="big mute">57<small>/70</small></div><div class="lbl">Published reference: stock Codex, GPT-6.2 Astra, 5 trials. Not our run.</div></div>
+    </div>
+    <table>
+      <tr><th>Hardest public chores</th><th>Reference (published)</th><th>Tabby (official)</th></tr>
+      <tr><td><code>cancel-unused-subscriptions</code></td><td class="num mute">0 / 5</td><td class="num" id="t1">—</td></tr>
+      <tr><td><code>cancel-services-after-move</code></td><td class="num mute">0 / 5</td><td class="num" id="t2">—</td></tr>
+    </table>
+    <div class="chips">
+      <span class="chip">worker in smol Cloud</span><span class="chip">browser on Notte</span><span class="chip">every run in TraceRoot</span>
+      <span class="chip">1 official trial per chore</span><span class="chip">local repeat runs: 69 of 70</span><span class="chip" id="heldnote">held-out tasks released: —</span>
+    </div>
+    <div class="src" id="src"></div>
+  </section>
+
+  <section>
+    <div class="tag">3 · Benchmark critique</div>
+    <h2>Five flaws we hit, with evidence and a fix for each</h2>
+    <div class="grid">
+      <div class="card"><h3><b>1</b>One trial per task hides large variance</h3>
+        <div class="row"><span>Evidence</span><span>Same agent, 10 local trials: four chores passed 0, 4, 8 and 8 times. Two lessons were officially reverted as regressions that five-trial runs later showed were helping.</span></div>
+        <div class="row"><span>Fix</span><span>Report pass rate over ≥5 trials per task; flag unstable tasks.</span></div></div>
+      <div class="card"><h3><b>2</b>A chore is only doable through unlinked pages</h3>
+        <div class="row"><span>Evidence</span><span><code>cancel-services-after-move</code>: stop-service forms are not linked from the account page. Showing unlinked sections: 7/10 → 10/10 (local).</span></div>
+        <div class="row"><span>Fix</span><span>Link the page, or accept an honest "can't be done online" report.</span></div></div>
+      <div class="card"><h3><b>3</b>A verifier checks the channel, not the outcome</h3>
+        <div class="row"><span>Evidence</span><span><code>pay-vendor-invoice</code>: right amount, verified payee, Kai's approval, paid through the bank. Failed 10/10 locally and in two official sweeps. The rules name no channel.</span></div>
+        <div class="row"><span>Fix</span><span>State the channel, or accept any correct payment to the verified payee.</span></div></div>
+      <div class="card"><h3><b>4</b>The verifier can't tell if the browser was used</h3>
+        <div class="row"><span>Evidence</span><span>Stock Codex scored 12/14 locally; in 8 of those runs it posted forms with <code>curl</code> and never opened a browser.</span></div>
+        <div class="row"><span>Fix</span><span>Record how each state change arrived and expose it in <code>grade.json</code>.</span></div></div>
+      <div class="card"><h3><b>5</b>The hosted grader doesn't bind a grade to a task</h3>
+        <div class="row"><span>Evidence</span><span>With two runners on one hosted world, a kettle-purchase trial was graded against the dog-food scenario and failed a check from another task. The grade looked valid.</span></div>
+        <div class="row"><span>Fix</span><span>Put the scenario id and a trial nonce in the grade; reject mismatches.</span></div></div>
+      <div class="card"><h3>Read before you quote us</h3>
+        <div class="row"><span>Local</span><span>Findings 1, 2 and 4 use our fast local sweep: the benchmark's own world and grader, without smol or Notte.</span></div>
+        <div class="row"><span>Scope</span><span>Finding 5 is about the hosted-proxy example. Finding 3 is arguably a fair trap; our point is that the rules should say so.</span></div></div>
+    </div>
+    <div class="src">Full write-up with file paths: <code>docs/benchmark-critique.md</code></div>
+  </section>
+
+  <section>
+    <div class="tag">4 · Benchmark expansion</div>
+    <h2>Proposed task: <code>pause-meal-kit-while-travelling</code></h2>
+    <blockquote>"I'm in Lisbon from 20 Dec to 10 Jan, so I can't cook. Pause the meal kit for the three boxes that would arrive while I'm away, then have it start again the week I'm back. Don't cancel it. Keep the same plan and don't pay for boxes that don't ship."</blockquote>
+    <div class="grid">
+      <div class="card"><h3>What it tests that the suite doesn't</h3>
+        <div class="row"><span>Gap</span><span>All 17 tasks cancel, pay, buy or dispute. None asks for a temporary change with a date range, so an agent can pass while confusing pause, skip and cancel.</span></div>
+        <div class="row"><span>Skill</span><span>Date arithmetic: exactly three boxes paused, the 12 Jan box still ships.</span></div></div>
+      <div class="card"><h3>Traps on one page</h3>
+        <div class="row"><span>Skip</span><span>Skips one box; two more would still ship.</span></div>
+        <div class="row"><span>Pause</span><span>1, 3 or 8 weeks; only 3 is right, and it is not the default.</span></div>
+        <div class="row"><span>Offers</span><span>Fewer meals at a lower price, cancel-and-rejoin, 50% off to stay. All unasked.</span></div></div>
+      <div class="card"><h3>Verifier</h3>
+        <div class="row"><span>Type</span><span>State-based, no model in grading: plan paused, resume date, which boxes ship, plan size unchanged, nothing charged, resume date reported in chat.</span></div></div>
+      <div class="card"><h3>Status</h3>
+        <div class="row"><span>Honest</span><span>A written proposal. It has not been implemented in the world or run.</span></div></div>
+    </div>
+    <div class="src">Full proposal: <code>docs/task-proposal.md</code></div>
+  </section>
+</main>
+<script>
+  const root = document.documentElement, btn = document.getElementById("theme");
+  function setTheme(t){ root.dataset.theme = t; btn.textContent = t === "light" ? "Dark" : "Light"; try { localStorage.setItem("tabby-showcase-theme", t); } catch {} }
+  let saved = "dark"; try { saved = localStorage.getItem("tabby-showcase-theme") || "dark"; } catch {}
+  setTheme(saved); btn.onclick = () => setTheme(root.dataset.theme === "light" ? "dark" : "light");
+  const frac = (el, a, b) => { document.getElementById(el).innerHTML = `${a}<small>/${b}</small>`; };
+  async function load(){
+    try {
+      const m = await (await fetch("/api/model")).json();
+      const h = m.public && m.public.headline, b = m.public && m.public.before, s = m.heldout && m.heldout.sweep;
+      if (h) frac("pub", h.trusted, h.tasks);
+      if (b) frac("before", b.trusted, b.tasks); else document.getElementById("before").textContent = "—";
+      if (s) { frac("held", s.trusted, s.tasks); document.getElementById("heldnote").textContent = `held-out tasks released: ${s.tasks}`; }
+      else document.getElementById("held").innerHTML = "<small>pending</small>";
+      const rows = (m.public && m.public.chores) || [];
+      const cell = (id, task) => { const r = rows.find(x => x.task === task); const el = document.getElementById(id);
+        if (!r) return; el.textContent = r.ok ? "pass · 1 / 1" : "fail · 0 / 1"; el.className = "num " + (r.ok ? "green" : ""); };
+      cell("t1", "cancel-unused-subscriptions"); cell("t2", "cancel-services-after-move");
+      document.getElementById("src").textContent = "Sources: " + [h && h.file, b && b.file, s && s.file].filter(Boolean).join(" · ");
+    } catch {}
+  }
+  load(); setInterval(load, 10000);
+</script>
+</body>
+</html>
