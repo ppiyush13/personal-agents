@@ -136,6 +136,29 @@ def pick_task(text: str) -> str:
     return best
 
 
+def match_task(text: str) -> str | None:
+    """The benchmark chore this text names, or None if it names none."""
+    words = set(re.findall(r"[a-z]+", text.lower()))
+    best, best_score = None, 0
+    for task in known_tasks():
+        parts = [w for w in task.split("-") if len(w) > 2]
+        score = sum(1 for w in parts if w in words or w.rstrip("s") in words)
+        if score > best_score and score >= 2:
+            best, best_score = task, score
+    return best
+
+
+def pick_task_in_context(messages: list) -> str:
+    """Resolve the chore for the latest message. A follow-up such as "pay it again" names no
+    chore, so it refers to the chore of the most recent earlier user message that did."""
+    texts = [str(m.get("text") or "") for m in messages if isinstance(m, dict) and m.get("role") != "assistant"]
+    for text in reversed(texts):
+        task = match_task(text)
+        if task:
+            return task
+    return SPECIALIST_TASK
+
+
 def another_runner_active() -> bool:
     """Only one official runner at a time: demo, sweep, held-out or a chat chore."""
     try:
@@ -157,14 +180,14 @@ def chat_run_status(run_id: str) -> dict | None:
     return data if isinstance(data, dict) else None
 
 
-def start_chat_run(text: str, lessons_off: list[str] | None = None) -> dict:
+def start_chat_run(text: str, lessons_off: list[str] | None = None, task: str | None = None) -> dict:
     with CHAT_LOCK:
         proc = CHAT_STATE["proc"]
         if proc is not None and proc.poll() is None:
             return {"busy": True, "run_id": CHAT_STATE["run_id"]}
         if another_runner_active():
             return {"busy": True, "run_id": None}
-        task = pick_task(text)
+        task = task or pick_task(text)
         run_id = "chat-" + datetime.now().strftime("%H%M%S")
         CHAT_DIR.mkdir(parents=True, exist_ok=True)
         (CHAT_DIR / f"{run_id}.json").write_text(json.dumps(
@@ -1189,7 +1212,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         off = body.get("lessonsOff") if isinstance(body.get("lessonsOff"), list) else []
         # Ledger check, before anything runs: never pay the same bill twice in one period.
-        task_guess = pick_task(text)
+        task_guess = pick_task_in_context(body.get("messages") or [])
         earlier = duplicate_payment(task_guess, text, CHAT_DIR)
         if earlier:
             nice = task_guess.replace("-", " ")
@@ -1207,7 +1230,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, json.dumps({"reply": reply, "toolEvents": [event], "blocked": True,
                                         "note": note, "task": task_guess}).encode())
             return
-        started = start_chat_run(text, off)
+        started = start_chat_run(text, off, task_guess)
         now = datetime.now().strftime("%H:%M")
         if started["busy"]:
             reply = ("I'm already on a chore, and I only run one at a time so runs can't collide. "
