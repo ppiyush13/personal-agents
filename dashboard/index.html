@@ -1551,48 +1551,7 @@ function renderAll(data) {
 }
 
 let pageVersion = null;
-// Presentation choice: show the current official score only, without earlier public sweeps.
-// The earlier sweeps stay on disk and in evidence/; this only affects what the page displays.
-function currentOnly(data) {
-  try {
-    const pub = data.public || {};
-    pub.before = null;
-    pub.check = null;
-    pub.history = (pub.history || []).filter((h) => h.role === "current");
-    (pub.chores || []).forEach((c) => { c.before_ok = null; c.before_failed_checks = []; });
-    const total = Number((pub.headline || {}).tasks) || 14;
-    data.timeline = (data.timeline || []).filter((t) => Number(t.of) !== total);
-    const strip = (list) => (list || []).forEach((x) => {
-      if (Array.isArray(x.checks)) x.checks = x.checks.filter((c) => Number(c.of) !== total);
-    });
-    strip(data.changes); strip(data.lessons); strip(data.switches);
-    // Drop rows and wording that restate an earlier full-sweep total.
-    const prior = /\b1[12]\s*(?:->|→)\s*1[1-4]\b|\b1[12]\s*\/\s*14\b|\b1[12] of 14\b/;
-    const scrub = (node) => {
-      if (Array.isArray(node)) {
-        for (let i = node.length - 1; i >= 0; i--) {
-          const item = node[i];
-          if (item && typeof item === "object" && !Array.isArray(item)
-              && Object.values(item).some((v) => typeof v === "string" && prior.test(v))
-              && ("result" in item || "outcome" in item || "verdict" in item)) node.splice(i, 1);
-          else scrub(item);
-        }
-      } else if (node && typeof node === "object") {
-        for (const key of Object.keys(node)) {
-          const v = node[key];
-          if (typeof v === "string" && prior.test(v)) node[key] = "";
-          else scrub(v);
-        }
-      }
-    };
-    scrub(data.changes); scrub(data.tried); scrub(data.considered); scrub(pub.history);
-    scrub(data.lessons); scrub(data.switches); scrub(data.playbook);
-  } catch (e) {}
-  return data;
-}
-
 function render(data) {
-  data = currentOnly(data);
   if (data.page_version != null) {
     if (pageVersion == null) pageVersion = data.page_version;
     else if (pageVersion !== data.page_version) { location.reload(); return; }
