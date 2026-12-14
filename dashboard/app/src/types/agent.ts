@@ -72,6 +72,9 @@ export interface PlaybookLesson {
   evidence: string;
   rule: string;
   enabled: boolean;
+  // Plain-language summary and the mistake that led to it.
+  plain?: string;
+  why?: string;
 }
 
 export interface BenchmarkTaskResult {

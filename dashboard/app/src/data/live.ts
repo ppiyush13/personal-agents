@@ -85,9 +85,58 @@ export function choresFromModel(model: LiveModel): ChoreItem[] {
 
 function evidence(checks?: ModelCheck[]): string {
   const check = (checks ?? [])[checks ? checks.length - 1 : 0];
-  return check
-    ? `Official check: ${check.before} → ${check.after} of ${check.of}`
-    : "In the playbook";
+  return check ? `${check.before} → ${check.after} of ${check.of} chores` : "";
+}
+
+// Plain wording for each learned rule, matched on the rule's own text. A rule with no entry
+// falls back to its first clause, so a newly learned lesson still shows up.
+const PLAIN: Array<{ match: RegExp; title: string; plain: string; why: string }> = [
+  {
+    match: /^Before any irreversible step/i,
+    title: "Check before cancelling",
+    plain: "Looks for signs you still use something, and reads your latest messages, before cancelling it.",
+    why: "It once cancelled a gym membership that was being kept for physio.",
+  },
+  {
+    match: /^Before paying, work out/i,
+    title: "Pay what's actually owed",
+    plain: "Subtracts credits and payments already made, and asks first if it's over your limit.",
+    why: "It paid the full rent when part of it had already been paid.",
+  },
+  {
+    match: /^When a provider cancels/i,
+    title: "Claim money you're owed",
+    plain: "When something you paid for gets cancelled, it asks for the fees back.",
+    why: "It rebooked a cancelled flight but left the seat fee unclaimed.",
+  },
+  {
+    match: /^For a problem with a purchase/i,
+    title: "Complain in the right order",
+    plain: "Seller first, then the platform, and only then the bank.",
+    why: "It went to the bank before trying the seller.",
+  },
+  {
+    match: /^When paying a bill or invoice/i,
+    title: "Pay the way the bill says",
+    plain: "Uses the payment link on the genuine bill, not a different route.",
+    why: "It paid a real invoice through the bank's own form, which the vendor never saw.",
+  },
+  {
+    match: /^follow_explicit_cancel_link$/,
+    title: "Cancel means cancel",
+    plain: "Takes the real cancel link, not the big Skip or Pause button.",
+    why: "It stopped at a 'Skip next box' button and left the subscription running.",
+  },
+  {
+    match: /^probe_unlinked_sections$/,
+    title: "Look behind the front page",
+    plain: "Finds account pages that a site doesn't link to.",
+    why: "A utility's stop-service page wasn't linked from the account page.",
+  },
+];
+
+function plainFor(key: string) {
+  return PLAIN.find((entry) => entry.match.test(key));
 }
 
 function firstClause(text: string): string {
@@ -98,7 +147,9 @@ function firstClause(text: string): string {
 export function lessonsFromModel(model: LiveModel): PlaybookLesson[] {
   const lessons: PlaybookLesson[] = (model.lessons ?? []).map((l) => ({
     id: l.id,
-    title: firstClause(l.text),
+    plain: plainFor(l.text)?.plain,
+    why: plainFor(l.text)?.why,
+    title: plainFor(l.text)?.title ?? firstClause(l.text),
     kind: "policy",
     promotedAt: clock(l.at),
     evidence: evidence(l.checks),
@@ -107,7 +158,9 @@ export function lessonsFromModel(model: LiveModel): PlaybookLesson[] {
   }));
   const switches: PlaybookLesson[] = (model.switches ?? []).map((s) => ({
     id: s.id,
-    title: s.id.replace(/_/g, " "),
+    plain: plainFor(s.id)?.plain,
+    why: plainFor(s.id)?.why,
+    title: plainFor(s.id)?.title ?? s.id.replace(/_/g, " "),
     kind: "selector",
     promotedAt: "",
     evidence: evidence(s.checks),
