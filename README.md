@@ -6,6 +6,27 @@ Tabby does Kai's chores in a real browser: cancel a subscription, pay a bill, di
 rebook a flight. It runs inside a smol machine, browses through Notte, is graded by the official
 benchmark verifier, and improves between runs from its own failed traces.
 
+## The product
+
+![Tabby product tour: home, a chat that runs a real chore, tasks, chore evidence, safety rules, skills](docs/screenshots/tabby-app-tour.gif)
+
+Ask Tabby in chat and it runs the chore for real: worker in a smol machine, browser on Notte,
+result checked by the official grader, confirmation texted over WhatsApp through Photon. Tasks
+shows every graded chore, and each one opens its evidence: the Notte session replay, screenshots
+and the grade. Build it with `make app`, start `make dashboard`, and open
+<http://127.0.0.1:13130/app>.
+
+<details>
+<summary>Screenshots of each page</summary>
+
+| | |
+| --- | --- |
+| **Home** <br> ![Home](docs/screenshots/tabby-app-home.png) | **Chat** (a real run: graded 1/1, WhatsApp sent) <br> ![Chat](docs/screenshots/tabby-app-chat.png) |
+| **Tasks** <br> ![Tasks](docs/screenshots/tabby-app-tasks.png) | **Chore evidence** <br> ![Chore evidence](docs/screenshots/tabby-app-evidence.png) |
+| **Safety rules** <br> ![Safety rules](docs/screenshots/tabby-app-safety.png) | **Skills and history** <br> ![Skills](docs/screenshots/tabby-app-skills.png) |
+
+</details>
+
 ## The dashboard
 
 ![Tabby dashboard tour: overview, score history, public chores, chore evidence, specialist demo, self-improvement](docs/screenshots/tabby-tour.gif)
